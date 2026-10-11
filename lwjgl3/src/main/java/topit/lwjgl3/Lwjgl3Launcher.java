@@ -9,7 +9,6 @@ public class Lwjgl3Launcher {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("Топ топ айти");
         config.setWindowedMode(TopItGame.WIDTH, TopItGame.HEIGHT);
-        config.setResizable(false);
         config.useVsync(true);
         config.setForegroundFPS(60);
         new Lwjgl3Application(new TopItGame(), config);

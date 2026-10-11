@@ -5,7 +5,6 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.Disposable;
-
 public class Painter implements Disposable {
     private final SpriteBatch batch = new SpriteBatch();
     private final Texture pixel;
@@ -20,7 +19,6 @@ public class Painter implements Disposable {
 
     public static Color rgb(int red, int green, int blue) { return new Color(red / 255f, green / 255f, blue / 255f, 1); }
     public SpriteBatch batch() { return batch; }
-
     public void fillRect(float x, float y, float width, float height, Color color) {
         batch.setColor(color);
         batch.draw(pixel, x, y, width, height);

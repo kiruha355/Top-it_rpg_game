@@ -1,5 +1,6 @@
 .tools/
 .gradle/
 build/
+bin/
 output/imagegen/
 *.class

@@ -22,7 +22,6 @@ public class World implements Disposable {
     public float spawnX() { return width() / 2f; }
     public float spawnY() { return height() * 0.34f; }
     public Texture background() { return background; }
-
     public boolean canStand(float x, float y, float halfSize) {
         if (x - halfSize < 0 || y - halfSize < 0 || x + halfSize > width() || y + halfSize > height()) return false;
         body.set(x - halfSize, y - halfSize, halfSize * 2, halfSize * 2);

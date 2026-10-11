@@ -12,6 +12,8 @@ application {
     mainClass = 'topit.lwjgl3.Lwjgl3Launcher'
 }
 
+sourceSets.main.resources.srcDir rootProject.file('assets')
+
 tasks.named('run') {
     workingDir = rootProject.file('assets')
     if (System.getProperty('os.name').toLowerCase().contains('mac')) {

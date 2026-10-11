@@ -13,7 +13,7 @@ import com.badlogic.gdx.utils.viewport.FitViewport;
 public class GameScreen extends ScreenAdapter {
     private final World world = new World();
     private final Player player = new Player(world);
-    private final Npc npc = new Npc(1010, 404);
+    private final Npc npc = new Npc(1010, 404, "Привет!");
     private final OrthographicCamera camera = new OrthographicCamera();
     private final FitViewport viewport = new FitViewport(TopItGame.WIDTH, TopItGame.HEIGHT, camera);
     private final WorldRenderer renderer;
@@ -28,7 +28,7 @@ public class GameScreen extends ScreenAdapter {
         ui = new Stage(new FitViewport(TopItGame.WIDTH, TopItGame.HEIGHT), painter.batch());
         talk = new PixelButton("Диалог", painter, this::openDialogue);
         talk.setBounds(TopItGame.WIDTH - 196, 20, 180, 44);
-        dialogueBox = new DialogueBox(painter, this::closeDialogue);
+        dialogueBox = new DialogueBox(painter, npc.line(), this::closeDialogue);
         dialogueBox.setBounds(12, 12, TopItGame.WIDTH - 24, 132);
         ui.addActor(talk);
         ui.addActor(dialogueBox);
@@ -36,7 +36,6 @@ public class GameScreen extends ScreenAdapter {
     }
 
     @Override public void show() { Gdx.input.setInputProcessor(ui); }
-
     @Override public void render(float delta) {
         update(Math.min(delta, 0.05f));
         ScreenUtils.clear(Color.BLACK);
@@ -46,7 +45,6 @@ public class GameScreen extends ScreenAdapter {
         ui.act(delta);
         ui.draw();
     }
-
     private void update(float seconds) {
         if (!dialogueActive) {
             if (Gdx.input.isKeyJustPressed(Keys.R)) player.reset(world);
@@ -61,7 +59,6 @@ public class GameScreen extends ScreenAdapter {
     private float axis(int letter, int arrow) {
         return Gdx.input.isKeyPressed(letter) || Gdx.input.isKeyPressed(arrow) ? 1 : 0;
     }
-
     private void followPlayer() {
         float halfWidth = camera.viewportWidth / 2;
         float halfHeight = camera.viewportHeight / 2;
