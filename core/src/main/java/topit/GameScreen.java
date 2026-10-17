@@ -13,7 +13,7 @@ import com.badlogic.gdx.utils.viewport.FitViewport;
 public class GameScreen extends ScreenAdapter {
     private final World world = new World();
     private final Player player = new Player(world);
-    private final Npc npc = new Npc(1010, 404, "Привет!");
+    private final Npc npc = new Npc(1330, 2080, "Привет!");
     private final OrthographicCamera camera = new OrthographicCamera();
     private final FitViewport viewport = new FitViewport(TopItGame.WIDTH, TopItGame.HEIGHT, camera);
     private final WorldRenderer renderer;
