@@ -19,7 +19,6 @@ public class MenuScreen extends ScreenAdapter {
     public MenuScreen(TopItGame game) {
         painter = game.painter();
         stage = new Stage(new FitViewport(TopItGame.WIDTH, TopItGame.HEIGHT), painter.batch());
-        // экран меняем в начале следующего кадра, а не посреди обработки клика
         PixelButton play = new PixelButton("Играть", painter, () -> Gdx.app.postRunnable(game::startGame));
         play.setPosition((TopItGame.WIDTH - play.getWidth()) / 2, (TopItGame.HEIGHT - play.getHeight()) / 2);
         stage.addActor(play);
@@ -41,7 +40,6 @@ public class MenuScreen extends ScreenAdapter {
         batch.begin();
         int x = (TopItGame.WIDTH - title.width(TITLE_SCALE)) / 2;
         int y = TopItGame.HEIGHT / 2 + 130 - title.height(TITLE_SCALE);
-        // сначала тень со сдвигом, потом сам текст поверх
         title.draw(painter, x + TITLE_SCALE, y - TITLE_SCALE, TITLE_SCALE, TITLE_SHADOW);
         title.draw(painter, x, y, TITLE_SCALE, TITLE_COLOR);
         batch.end();

@@ -6,12 +6,13 @@ import com.badlogic.gdx.scenes.scene2d.Group;
 
 public class DialogueBox extends Group {
     private static final Color BACKGROUND = Painter.rgb(14, 19, 28);
-    private final PixelFont line = new PixelFont("Привет!");
+    private final PixelFont line;
     private final Painter painter;
     private final PixelButton next;
 
-    public DialogueBox(Painter painter, Runnable onNext) {
+    public DialogueBox(Painter painter, String text, Runnable onNext) {
         this.painter = painter;
+        line = new PixelFont(text);
         next = new PixelButton("Далее", painter, onNext);
         addActor(next);
         setTransform(false);
@@ -24,7 +25,6 @@ public class DialogueBox extends Group {
         float y = getY();
         float width = getWidth();
         float height = getHeight();
-        // белая рамка, слева портрет NPC, справа текст реплики
         painter.fillRect(x, y, width, height, BACKGROUND);
         painter.fillRect(x, y, width, 3, Color.WHITE);
         painter.fillRect(x, y + height - 3, width, 3, Color.WHITE);

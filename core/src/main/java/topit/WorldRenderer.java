@@ -3,12 +3,12 @@ package topit;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-
-// рисует мир, сами World, Player и Npc про отрисовку ничего не знают
+import java.util.HashMap;
+import java.util.Map;
 public class WorldRenderer {
     public static final Color NPC_COLOR = Painter.rgb(119, 187, 220);
     private final Painter painter;
-    private final PixelFont greeting = new PixelFont("Привет!");
+    private final Map<String, PixelFont> greetings = new HashMap<>();
 
     public WorldRenderer(Painter painter) { this.painter = painter; }
 
@@ -16,7 +16,6 @@ public class WorldRenderer {
         SpriteBatch batch = painter.batch();
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
-        // порядок важен: что нарисовано позже, то сверху
         batch.draw(world.background(), 0, 0);
         drawNpc(npc, showGreeting);
         drawPlayer(player);
@@ -36,11 +35,10 @@ public class WorldRenderer {
         int half = Npc.SIZE / 2;
         painter.fillRect(x - half - 2, y - half - 2, Npc.SIZE + 4, Npc.SIZE + 4, Color.BLACK);
         painter.fillRect(x - half, y - half, Npc.SIZE, Npc.SIZE, NPC_COLOR);
-        if (showGreeting) drawGreeting(x, y);
+        if (showGreeting) drawGreeting(x, y, npc.line());
     }
-
-    // облачко "Привет!" над головой
-    private void drawGreeting(int x, int y) {
+    private void drawGreeting(int x, int y, String text) {
+        PixelFont greeting = greetings.computeIfAbsent(text, PixelFont::new);
         int labelWidth = greeting.width(2);
         int left = x - labelWidth / 2 - 8;
         painter.fillRect(left - 2, y + 18, labelWidth + 20, 32, Color.WHITE);
