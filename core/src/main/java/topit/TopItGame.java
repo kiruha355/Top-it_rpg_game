@@ -2,11 +2,12 @@ package topit;
 
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Screen;
+import topit.arcade.ArcadeScreen;
 
 public class TopItGame extends Game {
-    public static final int WIDTH = 800;
-    public static final int HEIGHT = 556;
     private Painter painter;
+    private GameScreen hall;
+    private GameScreen courtyard;
 
     @Override public void create() {
         painter = new Painter();
@@ -17,13 +18,33 @@ public class TopItGame extends Game {
 
     public void startGame() {
         Screen menu = getScreen();
-        setScreen(new GameScreen(this));
+        hall = new GameScreen(this, World.Location.HALL);
+        setScreen(hall);
         menu.dispose();
+    }
+
+    public void openArcade() {
+        if (getScreen() == hall) setScreen(new ArcadeScreen(painter, this::returnToHall));
+    }
+
+    public void openCourtyard() {
+        if (courtyard == null) courtyard = new GameScreen(this, World.Location.COURTYARD);
+        setScreen(courtyard);
+    }
+
+    public void openHall() { setScreen(hall); }
+
+    private void returnToHall() {
+        Screen arcade = getScreen();
+        openHall();
+        arcade.dispose();
     }
 
     @Override public void dispose() {
         super.dispose();
         if (getScreen() != null) getScreen().dispose();
+        if (courtyard != null && getScreen() != courtyard) courtyard.dispose();
+        if (hall != null && getScreen() != hall) hall.dispose();
         painter.dispose();
     }
 }

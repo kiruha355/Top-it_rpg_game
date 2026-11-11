@@ -8,6 +8,7 @@ public final class PixelFont {
     private static final int WIDTH = 5;
     private static final int HEIGHT = 7;
     private static final Map<Character, String[]> GLYPHS = Map.ofEntries(
+        Map.entry('К', new String[]{"10001", "10010", "10100", "11000", "10100", "10010", "10001"}),
         Map.entry('И', new String[]{"10001", "10001", "10011", "10101", "11001", "10001", "10001"}),
         Map.entry('Г', new String[]{"11111", "10000", "10000", "10000", "10000", "10000", "10000"}),
         Map.entry('Р', new String[]{"11110", "10001", "10001", "11110", "10000", "10000", "10000"}),
