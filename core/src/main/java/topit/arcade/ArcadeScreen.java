@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import java.util.Map;
 import java.util.function.Supplier;
 import topit.Painter;
 import topit.GameConstants;
@@ -18,6 +19,39 @@ import topit.arcade.chamber.ChamberGame;
 
 public final class ArcadeScreen extends ScreenAdapter {
     private record Entry(String title, String controls, Supplier<MiniGame> create) {}
+
+    private static final int MENU_LEFT = 90;
+    private static final int MENU_ROW_WIDTH = 620;
+    private static final int MENU_ROW_HEIGHT = 54;
+    private static final int MENU_FIRST_ROW_Y = 387;
+    private static final int MENU_ROW_STEP = 64;
+    private static final int MENU_HEADER_Y = 486;
+    private static final int MENU_INDEX_OFFSET_X = 20;
+    private static final int MENU_INDEX_OFFSET_Y = 34;
+    private static final int MENU_TITLE_OFFSET_X = 72;
+    private static final int MENU_TITLE_OFFSET_Y = 38;
+    private static final int MENU_BEST_OFFSET_X = 430;
+    private static final int MENU_FOOTER_Y = 75;
+    private static final int HUD_LEFT = GameConstants.FIELD_LEFT;
+    private static final int CONTROLS_Y = 51;
+    private static final int ACTIONS_Y = 24;
+    private static final float SMALL_TEXT_SCALE = 1.5f;
+    private static final float TITLE_TEXT_SCALE = 2f;
+    private static final float HEADER_TEXT_SCALE = 2.5f;
+    private static final int PAUSE_BOX_WIDTH = 340;
+    private static final int PAUSE_BOX_HEIGHT = 92;
+    private static final int PAUSE_BOX_BORDER = 3;
+    private static final int PAUSE_TITLE_OFFSET_X = 132;
+    private static final int PAUSE_TITLE_OFFSET_Y = 66;
+    private static final int PAUSE_HINT_OFFSET_X = 107;
+    private static final int PAUSE_HINT_OFFSET_Y = 32;
+
+    private static final Color BACKGROUND = Painter.rgb(17, 24, 34);
+    private static final Color ROW = Painter.rgb(40, 54, 68);
+    private static final Color RECORD_COLOR = Painter.rgb(121, 231, 207);
+    private static final Color PAUSE_BOX = Painter.rgb(24, 34, 48);
+    private static final Color PAUSE_BORDER = Painter.rgb(118, 135, 156);
+
     private final FitViewport viewport = new FitViewport(GameConstants.WIDTH, GameConstants.HEIGHT);
     private final Entry[] games = {
         new Entry("Змейка", "Стрелки или WASD - поворот", SnakeGame::new),
@@ -26,17 +60,18 @@ public final class ArcadeScreen extends ScreenAdapter {
         new Entry("Платформер", "A/D или стрелки - бег    W, вверх или пробел - удерживай для высокого прыжка", PlatformGame::new),
         new Entry("Ритм", "Стрелки или WASD - нажимать в такт у линии", RhythmGame::new)
     };
-    private static final Color BACKGROUND = Painter.rgb(17, 24, 34);
-    private static final Color ROW = Painter.rgb(40, 54, 68);
+    private final Map<String, Integer> bestScores;
     private final Painter painter;
     private final Runnable leave;
     private final Vector2 pointer = new Vector2();
     private MiniGame round;
     private Entry selected;
+    private boolean paused;
     private boolean resumed;
 
-    public ArcadeScreen(Painter painter, Runnable leave) {
+    public ArcadeScreen(Painter painter, Map<String, Integer> bestScores, Runnable leave) {
         this.painter = painter;
+        this.bestScores = bestScores;
         this.leave = leave;
     }
 
@@ -51,6 +86,7 @@ public final class ArcadeScreen extends ScreenAdapter {
             resumed = false;
         }
         if (Gdx.input.isKeyJustPressed(Keys.ESCAPE)) {
+            recordBestScore();
             leave.run();
             return;
         }
@@ -60,8 +96,11 @@ public final class ArcadeScreen extends ScreenAdapter {
             start(selected);
         } else if (Gdx.input.isKeyJustPressed(Keys.TAB)) {
             endRound();
-        } else if (!round.finished()) {
-            round.update(delta);
+        } else if (!round.finished() && Gdx.input.isKeyJustPressed(Keys.P)) {
+            paused = !paused;
+        } else if (!round.finished() && !paused) {
+            round.update(Math.min(delta, GameConstants.MAX_FRAME_DELTA));
+            recordBestScore();
         }
         ScreenUtils.clear(BACKGROUND);
         viewport.apply();
@@ -77,8 +116,9 @@ public final class ArcadeScreen extends ScreenAdapter {
         if (tapped) viewport.unproject(pointer.set(Gdx.input.getX(), Gdx.input.getY()));
         for (int i = 0; i < games.length; i++) {
             float bottom = rowBottom(i);
-            boolean clicked = tapped && pointer.x >= 90 && pointer.x <= 710
-                    && pointer.y >= bottom && pointer.y <= bottom + 54;
+            boolean clicked = tapped
+                    && pointer.x >= MENU_LEFT && pointer.x <= MENU_LEFT + MENU_ROW_WIDTH
+                    && pointer.y >= bottom && pointer.y <= bottom + MENU_ROW_HEIGHT;
             if (clicked || Gdx.input.isKeyJustPressed(Keys.NUM_1 + i)) {
                 start(games[i]);
                 return;
@@ -86,34 +126,64 @@ public final class ArcadeScreen extends ScreenAdapter {
         }
     }
 
-    private static int rowBottom(int index) { return 387 - index * 64; }
+    private static int rowBottom(int index) { return MENU_FIRST_ROW_Y - index * MENU_ROW_STEP; }
 
     private void start(Entry entry) {
         endRound();
         selected = entry;
         round = entry.create().get();
+        paused = false;
+    }
+
+    private void recordBestScore() {
+        if (round != null && round.tracksScore() && selected != null) {
+            bestScores.merge(selected.title(), round.score(), Math::max);
+        }
     }
 
     private void endRound() {
+        recordBestScore();
         if (round != null) round.dispose();
         round = null;
+        paused = false;
     }
 
     private void drawMenu() {
+        painter.text("Аркадный автомат", MENU_LEFT, MENU_HEADER_Y, HEADER_TEXT_SCALE);
         for (int i = 0; i < games.length; i++) {
             int y = rowBottom(i);
-            painter.fillRect(90, y, 620, 54, ROW);
-            painter.text(Integer.toString(i + 1), 110, y + 34, 1.5f);
-            painter.text(games[i].title(), 162, y + 38, 2);
+            painter.fillRect(MENU_LEFT, y, MENU_ROW_WIDTH, MENU_ROW_HEIGHT, ROW);
+            painter.text(Integer.toString(i + 1), MENU_LEFT + MENU_INDEX_OFFSET_X, y + MENU_INDEX_OFFSET_Y, SMALL_TEXT_SCALE);
+            painter.text(games[i].title(), MENU_LEFT + MENU_TITLE_OFFSET_X, y + MENU_TITLE_OFFSET_Y, TITLE_TEXT_SCALE);
+            int best = bestScores.getOrDefault(games[i].title(), 0);
+            if (best > 0) {
+                painter.text("Рекорд: " + best, MENU_LEFT + MENU_BEST_OFFSET_X, y + MENU_INDEX_OFFSET_Y, SMALL_TEXT_SCALE, RECORD_COLOR);
+            }
         }
-        painter.text("1-5 или щелчок - выбрать игру      Esc - в холл", 90, 75, 1.5f);
+        painter.text("1-5 или щелчок - выбрать игру      Esc - в холл", MENU_LEFT, MENU_FOOTER_Y, SMALL_TEXT_SCALE);
     }
 
     private void drawRound() {
         round.draw(painter);
-        painter.text(selected.controls(), 20, 51, 1.5f);
-        String action = round.finished() ? "R - сыграть снова" : "R - заново";
-        painter.text(action + "      Tab - выбор игры      Esc - в холл", 20, 24, 1.5f);
+        if (paused) drawPauseOverlay();
+        painter.text(selected.controls(), HUD_LEFT, CONTROLS_Y, SMALL_TEXT_SCALE);
+        String action = round.finished() ? "R - сыграть снова" : "P - пауза      R - заново";
+        painter.text(action + "      Tab - выбор игры      Esc - в холл", HUD_LEFT, ACTIONS_Y, SMALL_TEXT_SCALE);
+    }
+
+    private void drawPauseOverlay() {
+        int left = (GameConstants.WIDTH - PAUSE_BOX_WIDTH) / 2;
+        int bottom = (GameConstants.HEIGHT - PAUSE_BOX_HEIGHT) / 2;
+        painter.fillRect(
+            left - PAUSE_BOX_BORDER,
+            bottom - PAUSE_BOX_BORDER,
+            PAUSE_BOX_WIDTH + PAUSE_BOX_BORDER * 2,
+            PAUSE_BOX_HEIGHT + PAUSE_BOX_BORDER * 2,
+            PAUSE_BORDER
+        );
+        painter.fillRect(left, bottom, PAUSE_BOX_WIDTH, PAUSE_BOX_HEIGHT, PAUSE_BOX);
+        painter.text("ПАУЗА", left + PAUSE_TITLE_OFFSET_X, bottom + PAUSE_TITLE_OFFSET_Y, HEADER_TEXT_SCALE);
+        painter.text("P - продолжить", left + PAUSE_HINT_OFFSET_X, bottom + PAUSE_HINT_OFFSET_Y, SMALL_TEXT_SCALE, RECORD_COLOR);
     }
 
     @Override public void dispose() {

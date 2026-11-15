@@ -7,7 +7,14 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class WorldRenderer implements Disposable {
-    private final Texture student = new Texture("characters/student.png");
+    private static final String STUDENT_TEXTURE_PATH = "characters/student.png";
+    private static final int PLAYER_SPRITE_SIZE = 32;
+    private static final int NPC_BORDER = 2;
+    private static final int GREETING_SCALE = 2;
+    private static final int GREETING_PADDING_X = 8;
+    private static final int GREETING_BORDER = 2;
+
+    private final Texture student = new Texture(STUDENT_TEXTURE_PATH);
     public static final Color NPC_COLOR = Painter.rgb(119, 187, 220);
     private final Painter painter;
     private final PixelFont greeting = new PixelFont("Привет!");
@@ -35,7 +42,7 @@ public class WorldRenderer implements Disposable {
     private void drawPlayer(Player player) {
         int x = Math.round(player.x());
         int y = Math.round(player.y());
-        painter.batch().draw(student, x - 16, y - Player.HALF_SIZE, 32, 32);
+        painter.batch().draw(student, x - PLAYER_SPRITE_SIZE / 2, y - Player.HALF_SIZE, PLAYER_SPRITE_SIZE, PLAYER_SPRITE_SIZE);
     }
 
     @Override public void dispose() { student.dispose(); }
@@ -44,17 +51,18 @@ public class WorldRenderer implements Disposable {
         int x = Math.round(npc.x());
         int y = Math.round(npc.y());
         int half = Npc.SIZE / 2;
-        painter.fillRect(x - half - 2, y - half - 2, Npc.SIZE + 4, Npc.SIZE + 4, Color.BLACK);
+        painter.fillRect(x - half - NPC_BORDER, y - half - NPC_BORDER, Npc.SIZE + NPC_BORDER * 2, Npc.SIZE + NPC_BORDER * 2, Color.BLACK);
         painter.fillRect(x - half, y - half, Npc.SIZE, Npc.SIZE, NPC_COLOR);
         if (showGreeting) drawGreeting(x, y);
     }
 
     private void drawGreeting(int x, int y) {
-        int labelWidth = greeting.width(2);
-        int left = x - labelWidth / 2 - 8;
-        painter.fillRect(left - 2, y + 18, labelWidth + 20, 32, Color.WHITE);
-        painter.fillRect(left, y + 20, labelWidth + 16, 28, Color.BLACK);
+        int labelWidth = greeting.width(GREETING_SCALE);
+        int left = x - labelWidth / 2 - GREETING_PADDING_X;
+        int boxWidth = labelWidth + GREETING_PADDING_X * 2;
+        painter.fillRect(left - GREETING_BORDER, y + 18, boxWidth + GREETING_BORDER * 2, 28 + GREETING_BORDER * 2, Color.WHITE);
+        painter.fillRect(left, y + 20, boxWidth, 28, Color.BLACK);
         painter.fillRect(x - 3, y + 14, 6, 6, Color.BLACK);
-        greeting.draw(painter, left + 8, y + 27, 2, Color.WHITE);
+        greeting.draw(painter, left + GREETING_PADDING_X, y + 27, GREETING_SCALE, Color.WHITE);
     }
 }

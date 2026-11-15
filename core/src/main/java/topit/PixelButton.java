@@ -18,6 +18,13 @@ public class PixelButton extends Actor {
     private static final Color HOVER_TEXT = Painter.rgb(220, 245, 255);
     private static final Color TEXT_SHADOW = Painter.rgb(29, 38, 50);
     private static final int SCALE = 3;
+    private static final int DEFAULT_WIDTH = 360;
+    private static final int DEFAULT_HEIGHT = 52;
+    private static final int BORDER = 2;
+    private static final int BEVEL = 4;
+    private static final int FACE_INSET = BORDER + BEVEL;
+    private static final int GRAIN_SIZE = 4;
+    private static final int PRESSED_OFFSET = 2;
     private final PixelFont label;
     private final Painter painter;
     private final ClickListener clicks;
@@ -29,7 +36,7 @@ public class PixelButton extends Actor {
             @Override public void clicked(InputEvent event, float x, float y) { onClick.run(); }
         };
         addListener(clicks);
-        setSize(360, 52);
+        setSize(DEFAULT_WIDTH, DEFAULT_HEIGHT);
     }
 
     @Override public void draw(Batch batch, float parentAlpha) {
@@ -40,21 +47,27 @@ public class PixelButton extends Actor {
         int width = (int) getWidth();
         int height = (int) getHeight();
         painter.fillRect(x, y, width, height, Color.BLACK);
-        painter.fillRect(x + 2, y + 2, width - 4, height - 4, pressed ? DARK_EDGE : highlighted ? HOVER_EDGE : LIGHT_EDGE);
+        painter.fillRect(x + BORDER, y + BORDER, width - BORDER * 2, height - BORDER * 2, pressed ? DARK_EDGE : highlighted ? HOVER_EDGE : LIGHT_EDGE);
         Color shadow = pressed ? LIGHT_EDGE : DARK_EDGE;
-        painter.fillRect(x + 4, y + 2, width - 6, 4, shadow);
-        painter.fillRect(x + width - 6, y + 2, 4, height - 6, shadow);
-        painter.fillRect(x + 6, y + 6, width - 12, height - 12, highlighted ? HOVER_FACE : FACE);
+        painter.fillRect(x + BEVEL, y + BORDER, width - FACE_INSET, BEVEL, shadow);
+        painter.fillRect(x + width - FACE_INSET, y + BORDER, BEVEL, height - FACE_INSET, shadow);
+        painter.fillRect(x + FACE_INSET, y + FACE_INSET, width - FACE_INSET * 2, height - FACE_INSET * 2, highlighted ? HOVER_FACE : FACE);
         Color grain = highlighted ? HOVER_GRAIN : GRAIN;
-        for (int row = 0; row < (height - 12) / 4; row++) {
-            for (int col = 0; col < (width - 12) / 4; col++) {
-                if ((row * 13 + col * 7) % 11 < 2) painter.fillRect(x + 6 + col * 4, y + height - 10 - row * 4, 4, 4, grain);
+        for (int row = 0; row < (height - FACE_INSET * 2) / GRAIN_SIZE; row++) {
+            for (int col = 0; col < (width - FACE_INSET * 2) / GRAIN_SIZE; col++) {
+                if (hasGrainDot(row, col)) {
+                    painter.fillRect(x + FACE_INSET + col * GRAIN_SIZE, y + height - FACE_INSET - GRAIN_SIZE - row * GRAIN_SIZE, GRAIN_SIZE, GRAIN_SIZE, grain);
+                }
             }
         }
-        int offset = pressed ? 2 : 0;
-        float textX = x + (width - label.width(SCALE)) / 2 + offset;
-        float textY = y + (height - label.height(SCALE)) / 2 - offset;
+        int offset = pressed ? PRESSED_OFFSET : 0;
+        float textX = x + (width - label.width(SCALE)) / 2f + offset;
+        float textY = y + (height - label.height(SCALE)) / 2f - offset;
         label.draw(painter, textX + SCALE, textY - SCALE, SCALE, TEXT_SHADOW);
         label.draw(painter, textX, textY, SCALE, highlighted ? HOVER_TEXT : TEXT);
+    }
+
+    private static boolean hasGrainDot(int row, int col) {
+        return (row * 13 + col * 7) % 11 < 2;
     }
 }

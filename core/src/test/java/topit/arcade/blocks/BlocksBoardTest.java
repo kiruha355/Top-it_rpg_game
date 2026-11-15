@@ -55,6 +55,27 @@ public class BlocksBoardTest {
         }
     }
 
+    @Test public void nextPieceGhostPositionAndLevelSpeedupWorkTogether() {
+        BlocksBoard board = new BlocksBoard(() -> Tetromino.I);
+        assertEquals(Tetromino.I, board.nextPiece());
+        assertEquals(1, board.level());
+        float initialInterval = board.fallInterval();
+        assertEquals(BlocksBoard.HEIGHT - 2, board.dropY());
+        assertTrue(board.isGhostCell(3, BlocksBoard.HEIGHT - 1));
+
+        for (int batch = 1; batch <= 2; batch++) {
+            for (int column = 0; column < BlocksBoard.WIDTH; column++) {
+                board.rotate();
+                for (int i = 0; i < BlocksBoard.WIDTH; i++) board.move(-1);
+                for (int i = 0; i < column; i++) board.move(1);
+                board.drop();
+            }
+        }
+        assertEquals(8, board.linesCleared());
+        assertEquals(2, board.level());
+        assertTrue(board.fallInterval() < initialInterval);
+    }
+
     private static void dropSquare(BlocksBoard board, int targetX) {
         int distance = targetX - 4;
         for (int i = 0; i < Math.abs(distance); i++) board.move(Integer.signum(distance));

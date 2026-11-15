@@ -7,18 +7,53 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class Chamber {
-    static final int LEFT = 54, RIGHT = 746, BOTTOM = 85, TOP = 455;
-    static final float WALK_SPEED = 205, PATROL_SPEED = 28, WARNING = 0.65f;
-    static final float ROLL_TIME = 0.26f, ROLL_COOLDOWN = 0.85f;
+    static final int LEFT = 54;
+    static final int RIGHT = 746;
+    static final int BOTTOM = 85;
+    static final int TOP = 455;
+    static final float WALK_SPEED = 205f;
+    static final float PATROL_SPEED = 28f;
+    static final float WARNING = 0.65f;
+    static final float ROLL_TIME = 0.26f;
+    static final float ROLL_COOLDOWN = 0.85f;
+    static final float ROLL_SPEED = 390f;
+    static final int PLAYER_MAX_HEALTH = 3;
+    static final int KEEPER_MAX_HEALTH = 3;
+    static final int INITIAL_KEEPER_COUNT = 3;
+    static final float PLAYER_RELOAD_SECONDS = 0.19f;
+    static final float ENEMY_ORB_SPEED = 120f;
     static final List<Rectangle> PILLARS = List.of(
             new Rectangle(235, 230, 46, 44), new Rectangle(519, 230, 46, 44));
-    private static final float PLAYER_RADIUS = 9, ENEMY_RADIUS = 13;
+
+    private static final float DIAGONAL_FACTOR = (float) (1.0 / Math.sqrt(2.0));
+    private static final float PLAYER_RADIUS = 9f;
+    private static final float ENEMY_RADIUS = 13f;
+    private static final float ORB_RADIUS = 3f;
+    private static final float PLAYER_START_X = 400f;
+    private static final float PLAYER_START_Y = 155f;
+    private static final float LEFT_KEEPER_X = 155f;
+    private static final float CENTER_KEEPER_X = 400f;
+    private static final float RIGHT_KEEPER_X = 645f;
+    private static final float SIDE_KEEPER_Y = 360f;
+    private static final float CENTER_KEEPER_Y = 410f;
+    private static final float FIRST_KEEPER_DELAY = 1.65f;
+    private static final float KEEPER_DELAY_STEP = 0.80f;
+    private static final float PATROL_RANGE = 38f;
+    private static final float KEEPER_FIRE_INTERVAL = 2.65f;
+    private static final float PLAYER_ORB_SPEED = 520f;
+    private static final float HIT_FLASH_SECONDS = 0.13f;
+    private static final float HURT_INVULNERABILITY_SECONDS = 0.9f;
+    private static final float AIM_EPSILON = 0.01f;
+    private static final float MAX_UPDATE_SECONDS = 0.1f;
+    private static final float MAX_STEP_SECONDS = 1f / 120f;
+    private static final int POINTS_PER_KEEPER = 100;
+    private static final int POINTS_PER_REMAINING_HEALTH = 50;
 
     static final class Keeper {
         final Vector2 pos, aim = new Vector2();
         final float homeX;
         float wait, patrol = 1, flash;
-        int health = 3;
+        int health = KEEPER_MAX_HEALTH;
         Keeper(float x, float y, float delay) {
             pos = new Vector2(x, y);
             homeX = x;
@@ -29,14 +64,23 @@ final class Chamber {
 
     record Orb(Vector2 pos, Vector2 velocity, boolean friendly) {}
 
-    final Vector2 player = new Vector2(400, 155), aim = new Vector2(0, 1);
+    final Vector2 player = new Vector2(PLAYER_START_X, PLAYER_START_Y), aim = new Vector2(0, 1);
     final Vector2 rollDir = new Vector2(0, 1);
     final List<Keeper> keepers = new ArrayList<>(List.of(
-            new Keeper(155, 360, 1.65f), new Keeper(400, 410, 2.45f), new Keeper(645, 360, 3.25f)));
+            new Keeper(LEFT_KEEPER_X, SIDE_KEEPER_Y, FIRST_KEEPER_DELAY),
+            new Keeper(CENTER_KEEPER_X, CENTER_KEEPER_Y, FIRST_KEEPER_DELAY + KEEPER_DELAY_STEP),
+            new Keeper(RIGHT_KEEPER_X, SIDE_KEEPER_Y, FIRST_KEEPER_DELAY + KEEPER_DELAY_STEP * 2)));
     final List<Orb> orbs = new ArrayList<>();
-    int health = 3;
+    int health = PLAYER_MAX_HEALTH;
     float rollTime, cooldown, hurtTime, reload;
+
     boolean finished() { return health == 0 || keepers.isEmpty(); }
+    int defeatedKeepers() { return INITIAL_KEEPER_COUNT - keepers.size(); }
+
+    int score() {
+        int base = defeatedKeepers() * POINTS_PER_KEEPER;
+        return keepers.isEmpty() ? base + health * POINTS_PER_REMAINING_HEALTH : base;
+    }
 
     void update(float seconds, int dx, int dy, Vector2 target, boolean firing, boolean roll) {
         if (finished()) return;
@@ -47,41 +91,44 @@ final class Chamber {
             rollTime = ROLL_TIME;
             cooldown = ROLL_COOLDOWN;
         }
-        float left = Math.min(seconds, 0.1f);
+        float left = Math.min(seconds, MAX_UPDATE_SECONDS);
         while (left > 0 && !finished()) {
-            float dt = Math.min(left, 1f / 120);
+            float dt = Math.min(left, MAX_STEP_SECONDS);
             advance(dt, dx, dy, target, firing);
             left -= dt;
         }
     }
 
     private void advance(float dt, int dx, int dy, Vector2 target, boolean firing) {
-        float speed = dx != 0 && dy != 0 ? WALK_SPEED * 0.707107f : WALK_SPEED;
+        float speed = dx != 0 && dy != 0 ? WALK_SPEED * DIAGONAL_FACTOR : WALK_SPEED;
         boolean rolling = rollTime > 0;
-        move(dt * (rolling ? 390 * rollDir.x : dx * speed), dt * (rolling ? 390 * rollDir.y : dy * speed));
-        if (!target.epsilonEquals(player, 0.01f)) aim.set(target).sub(player).nor();
+        move(
+            dt * (rolling ? ROLL_SPEED * rollDir.x : dx * speed),
+            dt * (rolling ? ROLL_SPEED * rollDir.y : dy * speed)
+        );
+        if (!target.epsilonEquals(player, AIM_EPSILON)) aim.set(target).sub(player).nor();
         reload -= dt;
         if (firing && !rolling && reload <= 0) {
             fire(player, aim, true);
-            reload = 0.19f;
+            reload = PLAYER_RELOAD_SECONDS;
         }
         for (Keeper enemy : keepers) {
             enemy.flash = Math.max(0, enemy.flash - dt);
             if (!enemy.warning()) {
                 enemy.pos.x += enemy.patrol * PATROL_SPEED * dt;
-                if (Math.abs(enemy.pos.x - enemy.homeX) >= 38) enemy.patrol = enemy.pos.x > enemy.homeX ? -1 : 1;
+                if (Math.abs(enemy.pos.x - enemy.homeX) >= PATROL_RANGE) enemy.patrol = enemy.pos.x > enemy.homeX ? -1 : 1;
                 enemy.aim.set(player).sub(enemy.pos).nor();
             }
             enemy.wait -= dt;
             if (enemy.wait <= 0) {
                 fire(enemy.pos, enemy.aim, false);
-                enemy.wait = 2.65f;
+                enemy.wait = KEEPER_FIRE_INTERVAL;
             }
         }
         for (int i = orbs.size() - 1; i >= 0; i--) {
             Orb orb = orbs.get(i);
             orb.pos.mulAdd(orb.velocity, dt);
-            if (!open(orb.pos.x, orb.pos.y, 3) || impact(orb, rolling)) orbs.remove(i);
+            if (!open(orb.pos.x, orb.pos.y, ORB_RADIUS) || impact(orb, rolling)) orbs.remove(i);
         }
         rollTime = Math.max(0, rollTime - dt);
         cooldown = Math.max(0, cooldown - dt);
@@ -89,25 +136,30 @@ final class Chamber {
     }
 
     private void fire(Vector2 from, Vector2 direction, boolean friendly) {
-        orbs.add(new Orb(from.cpy(), direction.cpy().scl(friendly ? 520 : 120), friendly));
+        float speed = friendly ? PLAYER_ORB_SPEED : ENEMY_ORB_SPEED;
+        orbs.add(new Orb(from.cpy(), direction.cpy().scl(speed), friendly));
     }
 
     private boolean impact(Orb orb, boolean rolling) {
         if (orb.friendly) {
+            float hitDistance = ENEMY_RADIUS + ORB_RADIUS;
             for (int i = 0; i < keepers.size(); i++) {
                 Keeper enemy = keepers.get(i);
-                if (orb.pos.dst2(enemy.pos) <= (ENEMY_RADIUS + 3) * (ENEMY_RADIUS + 3)) {
-                    enemy.flash = 0.13f;
+                if (orb.pos.dst2(enemy.pos) <= hitDistance * hitDistance) {
+                    enemy.flash = HIT_FLASH_SECONDS;
                     if (--enemy.health == 0) keepers.remove(i);
                     return true;
                 }
             }
-        } else if (orb.pos.dst2(player) <= (PLAYER_RADIUS + 3) * (PLAYER_RADIUS + 3)) {
-            if (!rolling && hurtTime <= 0) {
-                health--;
-                hurtTime = 0.9f;
+        } else {
+            float hitDistance = PLAYER_RADIUS + ORB_RADIUS;
+            if (orb.pos.dst2(player) <= hitDistance * hitDistance) {
+                if (!rolling && hurtTime <= 0) {
+                    health--;
+                    hurtTime = HURT_INVULNERABILITY_SECONDS;
+                }
+                return true;
             }
-            return true;
         }
         return false;
     }
@@ -120,11 +172,11 @@ final class Chamber {
     }
 
     private static boolean open(float x, float y, float r) {
-        if (x-r < LEFT || x+r > RIGHT || y-r < BOTTOM || y+r > TOP) return false;
+        if (x - r < LEFT || x + r > RIGHT || y - r < BOTTOM || y + r > TOP) return false;
         for (Rectangle pillar : PILLARS) {
             float nearestX = MathUtils.clamp(x, pillar.x, pillar.x + pillar.width);
             float nearestY = MathUtils.clamp(y, pillar.y, pillar.y + pillar.height);
-            if (Vector2.dst2(x, y, nearestX, nearestY) < r*r) return false;
+            if (Vector2.dst2(x, y, nearestX, nearestY) < r * r) return false;
         }
         return true;
     }

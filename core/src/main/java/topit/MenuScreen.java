@@ -10,6 +10,7 @@ import com.badlogic.gdx.utils.viewport.FitViewport;
 
 public class MenuScreen extends ScreenAdapter {
     private static final int TITLE_SCALE = 7;
+    private static final int TITLE_VERTICAL_OFFSET = 130;
     private static final Color TITLE_COLOR = Painter.rgb(230, 240, 250);
     private static final Color TITLE_SHADOW = Painter.rgb(56, 76, 99);
     private final PixelFont title = new PixelFont("Топ топ айти");
@@ -20,7 +21,7 @@ public class MenuScreen extends ScreenAdapter {
         painter = game.painter();
         stage = new Stage(new FitViewport(GameConstants.WIDTH, GameConstants.HEIGHT), painter.batch());
         PixelButton play = new PixelButton("Играть", painter, () -> Gdx.app.postRunnable(game::startGame));
-        play.setPosition((GameConstants.WIDTH - play.getWidth()) / 2, (GameConstants.HEIGHT - play.getHeight()) / 2);
+        play.setPosition((GameConstants.WIDTH - play.getWidth()) / 2f, (GameConstants.HEIGHT - play.getHeight()) / 2f);
         stage.addActor(play);
     }
 
@@ -39,7 +40,7 @@ public class MenuScreen extends ScreenAdapter {
         batch.setProjectionMatrix(stage.getCamera().combined);
         batch.begin();
         int x = (GameConstants.WIDTH - title.width(TITLE_SCALE)) / 2;
-        int y = GameConstants.HEIGHT / 2 + 130 - title.height(TITLE_SCALE);
+        int y = GameConstants.HEIGHT / 2 + TITLE_VERTICAL_OFFSET - title.height(TITLE_SCALE);
         title.draw(painter, x + TITLE_SCALE, y - TITLE_SCALE, TITLE_SCALE, TITLE_SHADOW);
         title.draw(painter, x, y, TITLE_SCALE, TITLE_COLOR);
         batch.end();

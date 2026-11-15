@@ -8,14 +8,23 @@ import com.badlogic.gdx.utils.Disposable;
 
 public class World implements Disposable {
     enum Location { HALL, COURTYARD }
+
+    private static final String HALL_MAP_PATH = "maps/mai-hall.png";
+    private static final String COURTYARD_MAP_PATH = "maps/university-courtyard.png";
+    private static final String HALL_WALK_MASK_PATH = "maps/mai-hall-walk.png";
+    private static final float HALL_SPAWN_Y = 700f;
+    private static final float COURTYARD_SPAWN_Y_RATIO = 0.34f;
+    private static final float ARCADE_OFFSET_X = 52f;
+    private static final float ARCADE_OFFSET_Y = 15f;
+
     private final Location location;
     private final Texture background;
     private final Pixmap mask;
 
     public World(Location location) {
         this.location = location;
-        background = new Texture(isHall() ? "maps/mai-hall.png" : "maps/university-courtyard.png");
-        mask = isHall() ? new Pixmap(Gdx.files.internal("maps/mai-hall-walk.png")) : null;
+        background = new Texture(isHall() ? HALL_MAP_PATH : COURTYARD_MAP_PATH);
+        mask = isHall() ? new Pixmap(Gdx.files.internal(HALL_WALK_MASK_PATH)) : null;
     }
 
     public boolean isHall() { return location == Location.HALL; }
@@ -34,9 +43,9 @@ public class World implements Disposable {
     public int width() { return background.getWidth(); }
     public int height() { return background.getHeight(); }
     public float spawnX() { return width() / 2f; }
-    public float spawnY() { return isHall() ? 700 : height() * 0.34f; }
-    public float arcadeX() { return spawnX() + 52; }
-    public float arcadeY() { return spawnY() + 15; }
+    public float spawnY() { return isHall() ? HALL_SPAWN_Y : height() * COURTYARD_SPAWN_Y_RATIO; }
+    public float arcadeX() { return spawnX() + ARCADE_OFFSET_X; }
+    public float arcadeY() { return spawnY() + ARCADE_OFFSET_Y; }
     public Texture background() { return background; }
 
     public boolean canStand(float x, float y, float halfSize) {
@@ -45,7 +54,8 @@ public class World implements Disposable {
             int cell = width() / mask.getWidth();
             for (int col = (int) ((x - halfSize) / cell); col < Math.ceil((x + halfSize) / cell); col++) {
                 for (int row = (int) ((y - halfSize) / cell); row < Math.ceil((y + halfSize) / cell); row++) {
-                    if ((mask.getPixel(col, mask.getHeight() - 1 - row) >>> 24) < 128) return false;
+                    int alpha = mask.getPixel(col, mask.getHeight() - 1 - row) >>> GameConstants.ALPHA_BIT_SHIFT;
+                    if (alpha < GameConstants.WALK_MASK_ALPHA_THRESHOLD) return false;
                 }
             }
             return true;

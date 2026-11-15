@@ -13,15 +13,42 @@ import topit.Painter;
 import topit.arcade.MiniGame;
 
 public final class ChamberGame implements MiniGame {
-    private static final Color STONE = Painter.rgb(51, 56, 76), TILE = Painter.rgb(57, 64, 82);
-    private static final Color EDGE = Painter.rgb(94, 103, 124), SHADOW = Painter.rgb(34, 36, 51);
-    private static final Color ORANGE = Painter.rgb(255, 136, 88), CYAN = Painter.rgb(116, 225, 212);
+    private static final String SPRITES_PATH = "arcade/chamber/actors.png";
+    private static final String PULSE_SOUND_PATH = "arcade/chamber/pulse.wav";
+    private static final float HURT_VOLUME = 0.30f;
+    private static final float HURT_PITCH = 0.55f;
+    private static final float KILL_VOLUME = 0.24f;
+    private static final float KILL_PITCH = 1.65f;
+    private static final float SHOT_VOLUME = 0.14f;
+    private static final float SHOT_PITCH = 1.1f;
+
+    private static final int WALL_BORDER = 6;
+    private static final int FLOOR_TILE_SIZE = 32;
+    private static final int SPRITE_SIZE = 16;
+    private static final int ACTOR_DRAW_SIZE = 32;
+    private static final int PLAYER_SPRITE_X = 0;
+    private static final int KEEPER_SPRITE_X = 16;
+    private static final float WARNING_MIN_DISTANCE = 15f;
+    private static final float WARNING_DISTANCE_RANGE = 8f;
+    private static final float MUZZLE_FLASH_THRESHOLD = 0.14f;
+    private static final float FRIENDLY_ORB_SIZE = 5f;
+    private static final float ENEMY_ORB_SIZE = 10f;
+    private static final int HUD_COOLDOWN_WIDTH = 42;
+    private static final int HUD_STATUS_X = 300;
+    private static final int HUD_KEEPERS_X = 605;
+    private static final float HUD_TEXT_SCALE = 1.5f;
+
+    private static final Color STONE = Painter.rgb(51, 56, 76);
+    private static final Color TILE = Painter.rgb(57, 64, 82);
+    private static final Color EDGE = Painter.rgb(94, 103, 124);
+    private static final Color SHADOW = Painter.rgb(34, 36, 51);
+    private static final Color ORANGE = Painter.rgb(255, 136, 88);
+    private static final Color CYAN = Painter.rgb(116, 225, 212);
     private final Chamber room = new Chamber();
     private final Vector2 target = new Vector2();
     private final Viewport viewport;
-    private final Texture sprites = new Texture("arcade/chamber/actors.png");
-
-    private final Sound pulse = Gdx.audio.newSound(Gdx.files.internal("arcade/chamber/pulse.wav"));
+    private final Texture sprites = new Texture(SPRITES_PATH);
+    private final Sound pulse = Gdx.audio.newSound(Gdx.files.internal(PULSE_SOUND_PATH));
 
     public ChamberGame(Viewport viewport) { this.viewport = viewport; }
 
@@ -33,67 +60,89 @@ public final class ChamberGame implements MiniGame {
         int previousHealth = room.health, enemies = room.keepers.size();
         room.update(seconds, dx, dy, target, Gdx.input.isButtonPressed(Input.Buttons.LEFT),
                 Gdx.input.isKeyJustPressed(Input.Keys.SPACE));
-        if (room.health < previousHealth) pulse.play(0.30f, 0.55f, 0);
-        else if (room.keepers.size() < enemies) pulse.play(0.24f, 1.65f, 0);
-        else if (room.reload > previousReload) pulse.play(0.14f, 1.1f, 0);
+        if (room.health < previousHealth) pulse.play(HURT_VOLUME, HURT_PITCH, 0);
+        else if (room.keepers.size() < enemies) pulse.play(KILL_VOLUME, KILL_PITCH, 0);
+        else if (room.reload > previousReload) pulse.play(SHOT_VOLUME, SHOT_PITCH, 0);
     }
 
     @Override public void draw(Painter p) {
-        int l = Chamber.LEFT, b = Chamber.BOTTOM, w = Chamber.RIGHT-l, h = Chamber.TOP-b;
-        p.fillRect(l-6, b-6, w+12, h+12, EDGE);
-        p.fillRect(l, b, w, h, STONE);
-        for (int y = 0; y < h; y += 32) {
-            for (int x = 0; x < w; x += 32) {
-                if ((x/32 + y/32) % 2 == 0)
-                    p.fillRect(l+x, b+y, Math.min(32,w-x), Math.min(32,h-y), TILE);
+        int left = Chamber.LEFT;
+        int bottom = Chamber.BOTTOM;
+        int width = Chamber.RIGHT - left;
+        int height = Chamber.TOP - bottom;
+        p.fillRect(left - WALL_BORDER, bottom - WALL_BORDER, width + WALL_BORDER * 2, height + WALL_BORDER * 2, EDGE);
+        p.fillRect(left, bottom, width, height, STONE);
+        for (int y = 0; y < height; y += FLOOR_TILE_SIZE) {
+            for (int x = 0; x < width; x += FLOOR_TILE_SIZE) {
+                if ((x / FLOOR_TILE_SIZE + y / FLOOR_TILE_SIZE) % 2 == 0) {
+                    p.fillRect(
+                        left + x,
+                        bottom + y,
+                        Math.min(FLOOR_TILE_SIZE, width - x),
+                        Math.min(FLOOR_TILE_SIZE, height - y),
+                        TILE
+                    );
+                }
             }
         }
         for (Rectangle pillar : Chamber.PILLARS) {
-            p.fillRect(pillar.x+4, pillar.y-4, pillar.width, pillar.height, SHADOW);
+            p.fillRect(pillar.x + 4, pillar.y - 4, pillar.width, pillar.height, SHADOW);
             p.fillRect(pillar.x, pillar.y, pillar.width, pillar.height, EDGE);
-            p.fillRect(pillar.x+4, pillar.y+9, pillar.width-8, pillar.height-13, STONE);
+            p.fillRect(pillar.x + 4, pillar.y + 9, pillar.width - 8, pillar.height - 13, STONE);
         }
         for (Chamber.Keeper enemy : room.keepers) {
             float x = enemy.pos.x, y = enemy.pos.y;
-            actor(p, x, y, 16, enemy.flash > 0 ? Color.PINK : Color.WHITE);
+            actor(p, x, y, KEEPER_SPRITE_X, enemy.flash > 0 ? Color.PINK : Color.WHITE);
             if (enemy.warning()) {
-                float distance = 15 + 8 * enemy.wait / Chamber.WARNING;
+                float distance = WARNING_MIN_DISTANCE + WARNING_DISTANCE_RANGE * enemy.wait / Chamber.WARNING;
                 dot(p, x + enemy.aim.x * distance, y + enemy.aim.y * distance, 7, ORANGE);
                 dot(p, x + enemy.aim.x * distance, y + enemy.aim.y * distance, 3, Color.WHITE);
             }
         }
         float x = room.player.x, y = room.player.y;
         if (room.rollTime > 0) {
-            dot(p, x-room.rollDir.x*16, y-room.rollDir.y*16, 8, EDGE);
-            dot(p, x-room.rollDir.x*23, y-room.rollDir.y*23, 4, CYAN);
+            dot(p, x - room.rollDir.x * 16, y - room.rollDir.y * 16, 8, EDGE);
+            dot(p, x - room.rollDir.x * 23, y - room.rollDir.y * 23, 4, CYAN);
         }
-        actor(p, x, y, 0, room.hurtTime > 0 ? Color.SALMON : Color.WHITE);
-        dot(p, x+room.aim.x*12, y+room.aim.y*12, 6, CYAN);
-        if (room.reload > 0.14f) dot(p, x+room.aim.x*18, y+room.aim.y*18, 5, Color.WHITE);
+        actor(p, x, y, PLAYER_SPRITE_X, room.hurtTime > 0 ? Color.SALMON : Color.WHITE);
+        dot(p, x + room.aim.x * 12, y + room.aim.y * 12, 6, CYAN);
+        if (room.reload > MUZZLE_FLASH_THRESHOLD) {
+            dot(p, x + room.aim.x * 18, y + room.aim.y * 18, 5, Color.WHITE);
+        }
         for (Chamber.Orb orb : room.orbs) {
-            float size = orb.friendly() ? 5 : 10;
+            float size = orb.friendly() ? FRIENDLY_ORB_SIZE : ENEMY_ORB_SIZE;
             Color color = orb.friendly() ? CYAN : ORANGE;
-            p.fillRect(orb.pos().x-size/2, orb.pos().y-size/2+2, size, size-4, color);
-            p.fillRect(orb.pos().x-size/2+2, orb.pos().y-size/2, size-4, size, color);
-            dot(p, orb.pos().x, orb.pos().y, size-4, Color.WHITE);
+            p.fillRect(orb.pos().x - size / 2f, orb.pos().y - size / 2f + 2, size, size - 4, color);
+            p.fillRect(orb.pos().x - size / 2f + 2, orb.pos().y - size / 2f, size - 4, size, color);
+            dot(p, orb.pos().x, orb.pos().y, size - 4, Color.WHITE);
         }
-        for (int i = 0; i < 3; i++) p.fillRect(l + i*18, Chamber.TOP+19, 13, 7, i < room.health ? ORANGE : STONE);
-        p.fillRect(l+67, Chamber.TOP+20, 42, 4, STONE);
-        p.fillRect(l+67, Chamber.TOP+20, 42*(1-room.cooldown/Chamber.ROLL_COOLDOWN), 4, CYAN);
-        if (finished()) p.text(room.health > 0 ? "Комната пройдена" : "Попытка окончена", 333, Chamber.TOP+29, 1.5f);
+        for (int i = 0; i < Chamber.PLAYER_MAX_HEALTH; i++) {
+            p.fillRect(left + i * 18, Chamber.TOP + 19, 13, 7, i < room.health ? ORANGE : STONE);
+        }
+        p.fillRect(left + 67, Chamber.TOP + 20, HUD_COOLDOWN_WIDTH, 4, STONE);
+        float readyFraction = 1f - room.cooldown / Chamber.ROLL_COOLDOWN;
+        p.fillRect(left + 67, Chamber.TOP + 20, HUD_COOLDOWN_WIDTH * readyFraction, 4, CYAN);
+        p.text("Стражи: " + room.keepers.size() + "/" + Chamber.INITIAL_KEEPER_COUNT, HUD_KEEPERS_X, Chamber.TOP + 29, HUD_TEXT_SCALE);
+        if (finished()) {
+            String message = room.health > 0 ? "Комната пройдена! Очки: " + room.score() : "Попытка окончена";
+            Color color = room.health > 0 ? Color.LIME : Color.SALMON;
+            p.text(message, HUD_STATUS_X, Chamber.TOP + 29, HUD_TEXT_SCALE, color);
+        }
     }
 
     private void actor(Painter p, float x, float y, int srcX, Color tint) {
-        p.fillRect(x-11,y-11,22,5,SHADOW);
+        p.fillRect(x - 11, y - 11, 22, 5, SHADOW);
         p.batch().setColor(tint);
-        p.batch().draw(sprites,x-16,y-13,32,32,srcX,0,16,16,false,false);
+        p.batch().draw(sprites, x - ACTOR_DRAW_SIZE / 2f, y - 13, ACTOR_DRAW_SIZE, ACTOR_DRAW_SIZE, srcX, 0, SPRITE_SIZE, SPRITE_SIZE, false, false);
         p.batch().setColor(Color.WHITE);
     }
 
     private void dot(Painter p, float x, float y, float size, Color color) {
-        p.fillRect(x-size/2,y-size/2,size,size,color);
+        p.fillRect(x - size / 2f, y - size / 2f, size, size, color);
     }
 
     @Override public boolean finished() { return room.finished(); }
+    @Override public int score() { return room.score(); }
+    @Override public boolean tracksScore() { return true; }
     @Override public void dispose() { sprites.dispose(); pulse.dispose(); }
 }

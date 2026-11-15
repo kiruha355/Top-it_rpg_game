@@ -20,6 +20,31 @@ public class PlatformLevelTest {
         }
         level.update(0.6f, 1, false, false);
         assertTrue(level.won());
+        assertTrue(level.score() > 0);
+    }
+
+    @Test public void coyoteTimeAllowsJumpingShortlyAfterLeavingLedge() {
+        PlatformLevel level = new PlatformLevel();
+        PlatformLevel.Ledge first = PlatformLevel.LEDGES.get(0);
+        for (int frame = 0; frame < 180 && level.x() <= first.right(); frame++) {
+            level.update(1f / 60, 1, false, false);
+        }
+        level.update(0.04f, 1, false, false);
+        float beforeJump = level.y();
+        level.update(0.1f, 1, true, true);
+        assertTrue(level.y() > beforeJump);
+    }
+
+    @Test public void jumpBufferTriggersJumpUponLanding() {
+        PlatformLevel level = new PlatformLevel();
+        PlatformLevel.Ledge first = PlatformLevel.LEDGES.get(0);
+        level.update(0.05f, 0, true, false);
+        for (int frame = 0; frame < 120 && level.y() > first.top() + 8; frame++) {
+            level.update(1f / 60, 0, false, false);
+        }
+        level.update(0.05f, 0, true, true);
+        level.update(0.15f, 0, false, true);
+        assertTrue(level.y() > first.top() + 10);
     }
 
     @Test public void pressingJumpAgainInMidairDoesNotExtendTheJump() {

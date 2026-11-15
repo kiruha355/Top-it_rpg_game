@@ -2,9 +2,12 @@ package topit;
 
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Screen;
+import java.util.HashMap;
+import java.util.Map;
 import topit.arcade.ArcadeScreen;
 
 public class TopItGame extends Game {
+    private final Map<String, Integer> arcadeBestScores = new HashMap<>();
     private Painter painter;
     private GameScreen hall;
     private GameScreen courtyard;
@@ -24,7 +27,7 @@ public class TopItGame extends Game {
     }
 
     public void openArcade() {
-        if (getScreen() == hall) setScreen(new ArcadeScreen(painter, this::returnToHall));
+        if (getScreen() == hall) setScreen(new ArcadeScreen(painter, arcadeBestScores, this::returnToHall));
     }
 
     public void openCourtyard() {

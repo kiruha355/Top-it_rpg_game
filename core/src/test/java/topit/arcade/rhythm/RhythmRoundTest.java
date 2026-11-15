@@ -12,9 +12,12 @@ public class RhythmRoundTest {
 
         round.advance(0.015625);
         round.press(round.laneAt(0));
+        assertEquals(RhythmRound.Judgment.GOOD, round.lastJudgment());
         round.advance(round.noteTime(1) + RhythmRound.WINDOW - round.elapsed());
         round.press(round.laneAt(1));
+        assertEquals(RhythmRound.Judgment.GOOD, round.lastJudgment());
         assertEquals(200, round.score());
+        assertEquals(100, round.accuracyPercent());
     }
 
     @Test public void wrongLaneConsumesTheNoteAndCannotBeCorrectedByMashing() {
@@ -48,10 +51,15 @@ public class RhythmRoundTest {
         }
         assertEquals(625, round.score());
         assertEquals(6, round.streak());
+        assertEquals(6, round.bestStreak());
+        assertEquals(6, round.perfectHits());
+        assertEquals(RhythmRound.Judgment.PERFECT, round.lastJudgment());
         round.advance(round.noteTime(6) - round.elapsed());
         round.press(-1);
         assertEquals(0, round.streak());
+        assertEquals(6, round.bestStreak());
         assertFalse(round.lastHit());
+        assertEquals(RhythmRound.Judgment.MISS, round.lastJudgment());
         assertEquals(round.laneAt(6), round.judgedLane());
         round.advance(round.noteTime(7) - round.elapsed());
         round.press(round.laneAt(7));

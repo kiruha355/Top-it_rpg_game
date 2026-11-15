@@ -10,7 +10,10 @@ public class SnakeTest {
         float initial = snake.interval();
         snake.step();
         assertEquals(4, snake.body.size());
+        assertEquals(1, snake.foodEaten());
+        assertEquals(Snake.POINTS_PER_FOOD, snake.score());
         assertTrue(snake.finished());
+        assertTrue(snake.won());
         assertNull(snake.food());
         assertTrue(snake.interval() < initial);
     }
@@ -22,6 +25,7 @@ public class SnakeTest {
         assertEquals(new Snake.Cell(5, 2), snake.body.getFirst());
         for (int i = 0; i < 4; i++) snake.step();
         assertTrue(snake.finished());
+        assertFalse(snake.won());
     }
 
     @Test public void bufferedTurnsRunOnSeparateSteps() {

@@ -14,40 +14,69 @@ final class PlatformLevel {
     );
     static final int SIZE = 18;
     static final int FLAG_X = 742;
+    static final float COYOTE_TIME = 0.09f;
+    static final float JUMP_BUFFER_TIME = 0.10f;
 
-    private static final float SPEED = 245;
-    private static final float GROUND_ACCEL = 1500, AIR_ACCEL = 850;
-    private static final float GROUND_BRAKE = 1900, AIR_BRAKE = 650;
-    private static final float RELEASE_SPEED = 175;
-    private static final float GRAVITY = 1000;
-    private static final float JUMP_SPEED = 420;
-    private static final float MAX_STEP = 1f / 120;
+    private static final float START_X = 56f;
+    private static final float SPEED = 245f;
+    private static final float GROUND_ACCEL = 1500f;
+    private static final float AIR_ACCEL = 850f;
+    private static final float GROUND_BRAKE = 1900f;
+    private static final float AIR_BRAKE = 650f;
+    private static final float RELEASE_SPEED = 175f;
+    private static final float GRAVITY = 1000f;
+    private static final float HALF_GRAVITY_FACTOR = 0.5f;
+    private static final float JUMP_SPEED = 420f;
+    private static final float MAX_STEP = 1f / 120f;
+    private static final int BASE_WIN_SCORE = 1000;
+    private static final int TIME_PENALTY_PER_SECOND = 40;
+    private static final int MIN_WIN_SCORE = 100;
 
-    private float x = 56;
+    private float x = START_X;
     private float y = LEDGES.get(0).top();
     private float verticalSpeed, horizontalSpeed;
     private Ledge support = LEDGES.get(0);
+    private float coyoteTimer = COYOTE_TIME;
+    private float jumpBufferTimer;
+    private float elapsedSeconds;
 
     float x() { return x; }
     float y() { return y; }
+    float elapsedSeconds() { return elapsedSeconds; }
     boolean won() { return support == LEDGES.get(LEDGES.size() - 1) && x + SIZE >= FLAG_X; }
     boolean finished() { return won() || y + SIZE <= FIELD_BOTTOM; }
 
+    int score() {
+        if (!won()) return 0;
+        return Math.max(MIN_WIN_SCORE, Math.round(BASE_WIN_SCORE - elapsedSeconds * TIME_PENALTY_PER_SECOND));
+    }
+
     void update(float seconds, int direction, boolean jump, boolean held) {
         if (finished()) return;
-        if (jump && support != null) {
-            verticalSpeed = JUMP_SPEED;
-            support = null;
-        }
-        if (!held && verticalSpeed > RELEASE_SPEED) verticalSpeed = RELEASE_SPEED;
+        if (jump) jumpBufferTimer = JUMP_BUFFER_TIME;
         while (seconds > 0 && !finished()) {
             float step = Math.min(seconds, MAX_STEP);
-            advance(step, direction);
+            advance(step, direction, held);
             seconds -= step;
         }
     }
 
-    private void advance(float dt, int direction) {
+    private void advance(float dt, int direction, boolean held) {
+        elapsedSeconds += dt;
+        if (support != null) coyoteTimer = COYOTE_TIME;
+        else coyoteTimer = Math.max(0f, coyoteTimer - dt);
+
+        if (jumpBufferTimer > 0f && (support != null || coyoteTimer > 0f)) {
+            verticalSpeed = JUMP_SPEED;
+            support = null;
+            coyoteTimer = 0f;
+            jumpBufferTimer = 0f;
+        } else {
+            jumpBufferTimer = Math.max(0f, jumpBufferTimer - dt);
+        }
+
+        if (!held && verticalSpeed > RELEASE_SPEED) verticalSpeed = RELEASE_SPEED;
+
         float target = direction * SPEED;
         float rate = support == null ? AIR_ACCEL : GROUND_ACCEL;
         if (direction == 0) rate = support == null ? AIR_BRAKE : GROUND_BRAKE;
@@ -56,7 +85,7 @@ final class PlatformLevel {
         x = Math.max(FIELD_LEFT, Math.min(FIELD_RIGHT - SIZE, x + horizontalSpeed * dt));
         if (x == FIELD_LEFT || x == FIELD_RIGHT - SIZE) horizontalSpeed = 0;
         float oldY = y;
-        y += verticalSpeed * dt - GRAVITY * dt * dt / 2;
+        y += verticalSpeed * dt - GRAVITY * dt * dt * HALF_GRAVITY_FACTOR;
         verticalSpeed -= GRAVITY * dt;
         support = null;
         if (verticalSpeed > 0) return;
@@ -66,6 +95,7 @@ final class PlatformLevel {
                 y = ledge.top();
                 verticalSpeed = 0;
                 support = ledge;
+                coyoteTimer = COYOTE_TIME;
                 return;
             }
         }

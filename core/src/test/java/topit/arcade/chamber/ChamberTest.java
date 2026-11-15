@@ -66,6 +66,8 @@ public class ChamberTest {
         }
         assertTrue(room.finished());
         assertTrue(room.keepers.isEmpty());
+        assertEquals(Chamber.INITIAL_KEEPER_COUNT, room.defeatedKeepers());
         assertTrue(room.health > 0);
+        assertTrue(room.score() >= 350);
     }
 }

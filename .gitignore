@@ -1,5 +1,7 @@
 .tools/
 .gradle/
+.idea/
 build/
 output/imagegen/
 *.class
+*.iml

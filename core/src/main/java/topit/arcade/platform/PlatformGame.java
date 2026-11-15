@@ -2,14 +2,26 @@ package topit.arcade.platform;
 
 import static topit.GameConstants.*;
 
-import topit.DirectionKey;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.graphics.Color;
+import java.util.Locale;
+import topit.DirectionKey;
 import topit.Painter;
 import topit.arcade.MiniGame;
 
 public final class PlatformGame implements MiniGame {
+    private static final int LEDGE_HEIGHT = 10;
+    private static final int LEDGE_EDGE_HEIGHT = 3;
+    private static final int FLAG_POLE_WIDTH = 3;
+    private static final int FLAG_POLE_HEIGHT = 42;
+    private static final int FLAG_BANNER_OFFSET_Y = 29;
+    private static final int FLAG_BANNER_WIDTH = 18;
+    private static final int FLAG_BANNER_HEIGHT = 13;
+    private static final int HUD_Y = FIELD_TOP + 26;
+    private static final int STATUS_OFFSET_X = 220;
+    private static final float HUD_TEXT_SCALE = 2f;
+
     private static final Color LEDGE = Painter.rgb(77, 95, 116);
     private static final Color EDGE = Painter.rgb(170, 192, 198);
     private static final Color PLAYER = Painter.rgb(255, 195, 106);
@@ -25,18 +37,33 @@ public final class PlatformGame implements MiniGame {
     }
 
     @Override public void draw(Painter p) {
+        String timer = String.format(Locale.ROOT, "Время: %.1fс", level.elapsedSeconds());
+        p.text(timer, FIELD_LEFT, HUD_Y, HUD_TEXT_SCALE);
+        if (level.finished()) {
+            String message = level.won() ? "Флаг взят! Очки: " + level.score() : "Падение! Попробуй снова";
+            Color color = level.won() ? Color.LIME : Color.SALMON;
+            p.text(message, FIELD_LEFT + STATUS_OFFSET_X, HUD_Y, HUD_TEXT_SCALE, color);
+        }
         for (PlatformLevel.Ledge ledge : PlatformLevel.LEDGES) {
             int width = ledge.right() - ledge.left();
-            p.fillRect(ledge.left(), ledge.top() - 10, width, 10, LEDGE);
-            p.fillRect(ledge.left(), ledge.top() - 3, width, 3, EDGE);
+            p.fillRect(ledge.left(), ledge.top() - LEDGE_HEIGHT, width, LEDGE_HEIGHT, LEDGE);
+            p.fillRect(ledge.left(), ledge.top() - LEDGE_EDGE_HEIGHT, width, LEDGE_EDGE_HEIGHT, EDGE);
         }
         int lastTop = PlatformLevel.LEDGES.get(PlatformLevel.LEDGES.size() - 1).top();
-        p.fillRect(PlatformLevel.FLAG_X, lastTop, 3, 42, EDGE);
-        p.fillRect(PlatformLevel.FLAG_X + 3, lastTop + 29, 18, 13, FLAG);
+        p.fillRect(PlatformLevel.FLAG_X, lastTop, FLAG_POLE_WIDTH, FLAG_POLE_HEIGHT, EDGE);
+        p.fillRect(
+            PlatformLevel.FLAG_X + FLAG_POLE_WIDTH,
+            lastTop + FLAG_BANNER_OFFSET_Y,
+            FLAG_BANNER_WIDTH,
+            FLAG_BANNER_HEIGHT,
+            FLAG
+        );
         float bottom = Math.max(level.y(), FIELD_BOTTOM);
         float height = level.y() + PlatformLevel.SIZE - bottom;
         if (height > 0) p.fillRect(level.x(), bottom, PlatformLevel.SIZE, height, PLAYER);
     }
 
     @Override public boolean finished() { return level.finished(); }
+    @Override public int score() { return level.score(); }
+    @Override public boolean tracksScore() { return true; }
 }

@@ -5,9 +5,16 @@ import java.util.Deque;
 import java.util.Random;
 
 final class Snake {
+    static final int INITIAL_LENGTH = 3;
+    static final int MAX_BUFFERED_TURNS = 2;
+    static final int POINTS_PER_FOOD = 10;
+    static final float BASE_STEP_INTERVAL = 0.21f;
+    static final float MIN_STEP_INTERVAL = 0.08f;
+    static final float STEP_SPEEDUP_PER_FOOD = 0.008f;
+
     record Cell(int x, int y) {}
     enum Heading {
-        LEFT(-1,0), RIGHT(1,0), UP(0,1), DOWN(0,-1);
+        LEFT(-1, 0), RIGHT(1, 0), UP(0, 1), DOWN(0, -1);
         final int dx, dy;
         Heading(int dx, int dy) { this.dx = dx; this.dy = dy; }
     }
@@ -15,7 +22,7 @@ final class Snake {
     private final Random random;
     final Deque<Cell> body = new ArrayDeque<>();
     private Heading heading = Heading.RIGHT;
-    private final Deque<Heading> turns = new ArrayDeque<>(2);
+    private final Deque<Heading> turns = new ArrayDeque<>(MAX_BUFFERED_TURNS);
     private Cell food;
     private boolean finished;
 
@@ -23,13 +30,14 @@ final class Snake {
         this.width = width;
         this.height = height;
         this.random = random;
-        for (int i = 0; i < 3; i++) body.addLast(new Cell(width / 2 - i, height / 2));
+        for (int i = 0; i < INITIAL_LENGTH; i++) body.addLast(new Cell(width / 2 - i, height / 2));
         placeFood();
     }
 
     void turn(Heading next) {
         Heading last = turns.isEmpty() ? heading : turns.getLast();
-        if (turns.size() < 2 && (last.dx * next.dx + last.dy * next.dy == 0)) turns.addLast(next);
+        boolean perpendicular = last.dx * next.dx + last.dy * next.dy == 0;
+        if (turns.size() < MAX_BUFFERED_TURNS && perpendicular) turns.addLast(next);
     }
 
     void step() {
@@ -62,5 +70,8 @@ final class Snake {
 
     Cell food() { return food; }
     boolean finished() { return finished; }
-    float interval() { return Math.max(0.08f, 0.21f - 0.008f * (body.size() - 3)); }
+    boolean won() { return finished && food == null; }
+    int foodEaten() { return body.size() - INITIAL_LENGTH; }
+    int score() { return foodEaten() * POINTS_PER_FOOD; }
+    float interval() { return Math.max(MIN_STEP_INTERVAL, BASE_STEP_INTERVAL - STEP_SPEEDUP_PER_FOOD * foodEaten()); }
 }

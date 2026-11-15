@@ -21,12 +21,26 @@ public class Painter implements Disposable {
         pixmap.dispose();
     }
 
-    public static Color rgb(int red, int green, int blue) { return new Color(red / 255f, green / 255f, blue / 255f, 1); }
+    public static Color rgb(int red, int green, int blue) {
+        return new Color(
+            red / GameConstants.RGB_CHANNEL_MAX,
+            green / GameConstants.RGB_CHANNEL_MAX,
+            blue / GameConstants.RGB_CHANNEL_MAX,
+            GameConstants.OPAQUE_ALPHA
+        );
+    }
+
     public SpriteBatch batch() { return batch; }
 
     public void text(String text, int x, int y, float scale) {
+        text(text, x, y, scale, Color.WHITE);
+    }
+
+    public void text(String text, int x, int y, float scale, Color color) {
         font.getData().setScale(scale);
+        font.setColor(color);
         font.draw(batch, text, x, y);
+        font.setColor(Color.WHITE);
     }
 
     public void fillRect(float x, float y, float width, float height, Color color) {
