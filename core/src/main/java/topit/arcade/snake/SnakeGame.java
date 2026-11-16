@@ -3,9 +3,9 @@ package topit.arcade.snake;
 import com.badlogic.gdx.graphics.Color;
 import java.util.Random;
 import topit.DirectionKey;
-import topit.GameConstants;
-import topit.Painter;
 import topit.arcade.MiniGame;
+import topit.config.GameConfig;
+import topit.ui.Painter;
 
 public final class SnakeGame implements MiniGame {
     private static final int COLS = 24;
@@ -13,7 +13,7 @@ public final class SnakeGame implements MiniGame {
     private static final int TILE = 24;
     private static final int BOARD_WIDTH = COLS * TILE;
     private static final int BOARD_HEIGHT = ROWS * TILE;
-    private static final int LEFT = (GameConstants.WIDTH - BOARD_WIDTH) / 2;
+    private static final int LEFT = (GameConfig.VIEWPORT_WIDTH - BOARD_WIDTH) / 2;
     private static final int BOTTOM = 92;
     private static final int BORDER_THICKNESS = 3;
     private static final int SEGMENT_PADDING = 1;

@@ -1,17 +1,35 @@
 package topit.arcade.platform;
 
-import static topit.GameConstants.*;
+import static topit.config.GameConfig.ARCADE_FIELD_BOTTOM;
+import static topit.config.GameConfig.ARCADE_FIELD_LEFT;
+import static topit.config.GameConfig.ARCADE_FIELD_RIGHT;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 final class PlatformLevel {
-    record Ledge(int left, int right, int top) {}
+    static final class Ledge {
+        private final int left;
+        private final int right;
+        private final int top;
 
-    static final List<Ledge> LEDGES = List.of(
-        new Ledge(FIELD_LEFT, 167, 120), new Ledge(228, 319, 171),
+        Ledge(int left, int right, int top) {
+            this.left = left;
+            this.right = right;
+            this.top = top;
+        }
+
+        int left() { return left; }
+        int right() { return right; }
+        int top() { return top; }
+    }
+
+    static final List<Ledge> LEDGES = Collections.unmodifiableList(Arrays.asList(
+        new Ledge(ARCADE_FIELD_LEFT, 167, 120), new Ledge(228, 319, 171),
         new Ledge(375, 500, 224), new Ledge(554, 642, 202),
-        new Ledge(689, FIELD_RIGHT, 256)
-    );
+        new Ledge(689, ARCADE_FIELD_RIGHT, 256)
+    ));
     static final int SIZE = 18;
     static final int FLAG_X = 742;
     static final float COYOTE_TIME = 0.09f;
@@ -44,7 +62,7 @@ final class PlatformLevel {
     float y() { return y; }
     float elapsedSeconds() { return elapsedSeconds; }
     boolean won() { return support == LEDGES.get(LEDGES.size() - 1) && x + SIZE >= FLAG_X; }
-    boolean finished() { return won() || y + SIZE <= FIELD_BOTTOM; }
+    boolean finished() { return won() || y + SIZE <= ARCADE_FIELD_BOTTOM; }
 
     int score() {
         if (!won()) return 0;
@@ -82,8 +100,8 @@ final class PlatformLevel {
         if (direction == 0) rate = support == null ? AIR_BRAKE : GROUND_BRAKE;
         float change = Math.min(Math.abs(target - horizontalSpeed), rate * dt);
         horizontalSpeed += Math.signum(target - horizontalSpeed) * change;
-        x = Math.max(FIELD_LEFT, Math.min(FIELD_RIGHT - SIZE, x + horizontalSpeed * dt));
-        if (x == FIELD_LEFT || x == FIELD_RIGHT - SIZE) horizontalSpeed = 0;
+        x = Math.max(ARCADE_FIELD_LEFT, Math.min(ARCADE_FIELD_RIGHT - SIZE, x + horizontalSpeed * dt));
+        if (x == ARCADE_FIELD_LEFT || x == ARCADE_FIELD_RIGHT - SIZE) horizontalSpeed = 0;
         float oldY = y;
         y += verticalSpeed * dt - GRAVITY * dt * dt * HALF_GRAVITY_FACTOR;
         verticalSpeed -= GRAVITY * dt;

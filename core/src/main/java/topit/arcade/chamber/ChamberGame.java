@@ -9,12 +9,10 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import topit.DirectionKey;
-import topit.Painter;
 import topit.arcade.MiniGame;
+import topit.ui.Painter;
 
 public final class ChamberGame implements MiniGame {
-    private static final String SPRITES_PATH = "arcade/chamber/actors.png";
-    private static final String PULSE_SOUND_PATH = "arcade/chamber/pulse.wav";
     private static final float HURT_VOLUME = 0.30f;
     private static final float HURT_PITCH = 0.55f;
     private static final float KILL_VOLUME = 0.24f;
@@ -47,10 +45,14 @@ public final class ChamberGame implements MiniGame {
     private final Chamber room = new Chamber();
     private final Vector2 target = new Vector2();
     private final Viewport viewport;
-    private final Texture sprites = new Texture(SPRITES_PATH);
-    private final Sound pulse = Gdx.audio.newSound(Gdx.files.internal(PULSE_SOUND_PATH));
+    private final Texture sprites;
+    private final Sound pulse;
 
-    public ChamberGame(Viewport viewport) { this.viewport = viewport; }
+    public ChamberGame(Viewport viewport, Texture sprites, Sound pulse) {
+        this.viewport = viewport;
+        this.sprites = sprites;
+        this.pulse = pulse;
+    }
 
     @Override public void update(float seconds) {
         viewport.unproject(target.set(Gdx.input.getX(), Gdx.input.getY()));
@@ -144,5 +146,4 @@ public final class ChamberGame implements MiniGame {
     @Override public boolean finished() { return room.finished(); }
     @Override public int score() { return room.score(); }
     @Override public boolean tracksScore() { return true; }
-    @Override public void dispose() { sprites.dispose(); pulse.dispose(); }
 }

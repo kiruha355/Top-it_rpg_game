@@ -2,6 +2,7 @@ package topit.arcade.snake;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.Objects;
 import java.util.Random;
 
 final class Snake {
@@ -12,7 +13,31 @@ final class Snake {
     static final float MIN_STEP_INTERVAL = 0.08f;
     static final float STEP_SPEEDUP_PER_FOOD = 0.008f;
 
-    record Cell(int x, int y) {}
+    static final class Cell {
+        private final int x;
+        private final int y;
+
+        Cell(int x, int y) {
+            this.x = x;
+            this.y = y;
+        }
+
+        int x() { return x; }
+        int y() { return y; }
+
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) return true;
+            if (!(other instanceof Cell)) return false;
+            Cell cell = (Cell) other;
+            return x == cell.x && y == cell.y;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(x, y);
+        }
+    }
     enum Heading {
         LEFT(-1, 0), RIGHT(1, 0), UP(0, 1), DOWN(0, -1);
         final int dx, dy;

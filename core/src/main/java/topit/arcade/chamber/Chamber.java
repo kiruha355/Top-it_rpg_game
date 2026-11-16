@@ -4,6 +4,8 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 final class Chamber {
@@ -22,8 +24,8 @@ final class Chamber {
     static final int INITIAL_KEEPER_COUNT = 3;
     static final float PLAYER_RELOAD_SECONDS = 0.19f;
     static final float ENEMY_ORB_SPEED = 120f;
-    static final List<Rectangle> PILLARS = List.of(
-            new Rectangle(235, 230, 46, 44), new Rectangle(519, 230, 46, 44));
+    static final List<Rectangle> PILLARS = Collections.unmodifiableList(Arrays.asList(
+            new Rectangle(235, 230, 46, 44), new Rectangle(519, 230, 46, 44)));
 
     private static final float DIAGONAL_FACTOR = (float) (1.0 / Math.sqrt(2.0));
     private static final float PLAYER_RADIUS = 9f;
@@ -62,11 +64,25 @@ final class Chamber {
         boolean warning() { return wait <= WARNING; }
     }
 
-    record Orb(Vector2 pos, Vector2 velocity, boolean friendly) {}
+    static final class Orb {
+        private final Vector2 pos;
+        private final Vector2 velocity;
+        private final boolean friendly;
+
+        Orb(Vector2 pos, Vector2 velocity, boolean friendly) {
+            this.pos = pos;
+            this.velocity = velocity;
+            this.friendly = friendly;
+        }
+
+        Vector2 pos() { return pos; }
+        Vector2 velocity() { return velocity; }
+        boolean friendly() { return friendly; }
+    }
 
     final Vector2 player = new Vector2(PLAYER_START_X, PLAYER_START_Y), aim = new Vector2(0, 1);
     final Vector2 rollDir = new Vector2(0, 1);
-    final List<Keeper> keepers = new ArrayList<>(List.of(
+    final List<Keeper> keepers = new ArrayList<>(Arrays.asList(
             new Keeper(LEFT_KEEPER_X, SIDE_KEEPER_Y, FIRST_KEEPER_DELAY),
             new Keeper(CENTER_KEEPER_X, CENTER_KEEPER_Y, FIRST_KEEPER_DELAY + KEEPER_DELAY_STEP),
             new Keeper(RIGHT_KEEPER_X, SIDE_KEEPER_Y, FIRST_KEEPER_DELAY + KEEPER_DELAY_STEP * 2)));

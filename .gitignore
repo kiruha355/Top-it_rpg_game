@@ -2,6 +2,10 @@
 .gradle/
 .idea/
 build/
+bin/
 output/imagegen/
 *.class
 *.iml
+.claude/
+.codex/
+.entire/

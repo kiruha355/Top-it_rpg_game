@@ -9,16 +9,31 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import java.util.Map;
 import java.util.function.Supplier;
-import topit.Painter;
-import topit.GameConstants;
 import topit.arcade.blocks.BlocksGame;
-import topit.arcade.snake.SnakeGame;
+import topit.arcade.chamber.ChamberGame;
 import topit.arcade.platform.PlatformGame;
 import topit.arcade.rhythm.RhythmGame;
-import topit.arcade.chamber.ChamberGame;
+import topit.arcade.snake.SnakeGame;
+import topit.assets.GameAssets;
+import topit.config.GameConfig;
+import topit.ui.Painter;
 
 public final class ArcadeScreen extends ScreenAdapter {
-    private record Entry(String title, String controls, Supplier<MiniGame> create) {}
+    private static final class Entry {
+        private final String title;
+        private final String controls;
+        private final Supplier<MiniGame> create;
+
+        private Entry(String title, String controls, Supplier<MiniGame> create) {
+            this.title = title;
+            this.controls = controls;
+            this.create = create;
+        }
+
+        private String title() { return title; }
+        private String controls() { return controls; }
+        private Supplier<MiniGame> create() { return create; }
+    }
 
     private static final int MENU_LEFT = 90;
     private static final int MENU_ROW_WIDTH = 620;
@@ -32,7 +47,7 @@ public final class ArcadeScreen extends ScreenAdapter {
     private static final int MENU_TITLE_OFFSET_Y = 38;
     private static final int MENU_BEST_OFFSET_X = 430;
     private static final int MENU_FOOTER_Y = 75;
-    private static final int HUD_LEFT = GameConstants.FIELD_LEFT;
+    private static final int HUD_LEFT = GameConfig.ARCADE_FIELD_LEFT;
     private static final int CONTROLS_Y = 51;
     private static final int ACTIONS_Y = 24;
     private static final float SMALL_TEXT_SCALE = 1.5f;
@@ -52,14 +67,8 @@ public final class ArcadeScreen extends ScreenAdapter {
     private static final Color PAUSE_BOX = Painter.rgb(24, 34, 48);
     private static final Color PAUSE_BORDER = Painter.rgb(118, 135, 156);
 
-    private final FitViewport viewport = new FitViewport(GameConstants.WIDTH, GameConstants.HEIGHT);
-    private final Entry[] games = {
-        new Entry("Змейка", "Стрелки или WASD - поворот", SnakeGame::new),
-        new Entry("Зал стражей", "WASD или стрелки - ходьба    Мышь + ЛКМ - огонь    Пробел - перекат", () -> new ChamberGame(viewport)),
-        new Entry("Блоки", "A/D - сдвиг   W - поворот   S - быстрее   или стрелки   Пробел - сброс", BlocksGame::new),
-        new Entry("Платформер", "A/D или стрелки - бег    W, вверх или пробел - удерживай для высокого прыжка", PlatformGame::new),
-        new Entry("Ритм", "Стрелки или WASD - нажимать в такт у линии", RhythmGame::new)
-    };
+    private final FitViewport viewport = new FitViewport(GameConfig.VIEWPORT_WIDTH, GameConfig.VIEWPORT_HEIGHT);
+    private final Entry[] games;
     private final Map<String, Integer> bestScores;
     private final Painter painter;
     private final Runnable leave;
@@ -69,10 +78,21 @@ public final class ArcadeScreen extends ScreenAdapter {
     private boolean paused;
     private boolean resumed;
 
-    public ArcadeScreen(Painter painter, Map<String, Integer> bestScores, Runnable leave) {
+    public ArcadeScreen(Painter painter, GameAssets assets, Map<String, Integer> bestScores, Runnable leave) {
         this.painter = painter;
         this.bestScores = bestScores;
         this.leave = leave;
+        this.games = new Entry[] {
+            new Entry("Змейка", "Стрелки или WASD - поворот", SnakeGame::new),
+            new Entry(
+                "Зал стражей",
+                "WASD или стрелки - ходьба    Мышь + ЛКМ - огонь    Пробел - перекат",
+                () -> new ChamberGame(viewport, assets.chamberSprites(), assets.chamberPulseSound())
+            ),
+            new Entry("Блоки", "A/D - сдвиг   W - поворот   S - быстрее   или стрелки   Пробел - сброс", BlocksGame::new),
+            new Entry("Платформер", "A/D или стрелки - бег    W, вверх или пробел - удерживай для высокого прыжка", PlatformGame::new),
+            new Entry("Ритм", "Стрелки или WASD - нажимать в такт у линии", () -> new RhythmGame(assets.rhythmClickSound()))
+        };
     }
 
     @Override public void show() { Gdx.input.setInputProcessor(null); }
@@ -99,7 +119,7 @@ public final class ArcadeScreen extends ScreenAdapter {
         } else if (!round.finished() && Gdx.input.isKeyJustPressed(Keys.P)) {
             paused = !paused;
         } else if (!round.finished() && !paused) {
-            round.update(Math.min(delta, GameConstants.MAX_FRAME_DELTA));
+            round.update(Math.min(delta, GameConfig.MAX_FRAME_DELTA));
             recordBestScore();
         }
         ScreenUtils.clear(BACKGROUND);
@@ -172,8 +192,8 @@ public final class ArcadeScreen extends ScreenAdapter {
     }
 
     private void drawPauseOverlay() {
-        int left = (GameConstants.WIDTH - PAUSE_BOX_WIDTH) / 2;
-        int bottom = (GameConstants.HEIGHT - PAUSE_BOX_HEIGHT) / 2;
+        int left = (GameConfig.VIEWPORT_WIDTH - PAUSE_BOX_WIDTH) / 2;
+        int bottom = (GameConfig.VIEWPORT_HEIGHT - PAUSE_BOX_HEIGHT) / 2;
         painter.fillRect(
             left - PAUSE_BOX_BORDER,
             bottom - PAUSE_BOX_BORDER,

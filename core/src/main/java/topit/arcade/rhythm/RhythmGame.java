@@ -1,14 +1,12 @@
 package topit.arcade.rhythm;
 
-import topit.DirectionKey;
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.Color;
-import topit.Painter;
+import topit.DirectionKey;
 import topit.arcade.MiniGame;
+import topit.ui.Painter;
 
 public final class RhythmGame implements MiniGame {
-    private static final String CLICK_SOUND_PATH = "arcade/rhythm/click.wav";
     private static final DirectionKey[] LANES = {DirectionKey.LEFT, DirectionKey.DOWN, DirectionKey.UP, DirectionKey.RIGHT};
     private static final int[] DX = {-1, 0, 0, 1};
     private static final int[] DY = {0, -1, 1, 0};
@@ -44,8 +42,12 @@ public final class RhythmGame implements MiniGame {
     private static final Color SUMMARY_BG = Painter.rgb(24, 34, 48);
 
     private final RhythmRound round = new RhythmRound();
-    private final Sound click = Gdx.audio.newSound(Gdx.files.internal(CLICK_SOUND_PATH));
+    private final Sound click;
     private int lastBeat = -1;
+
+    public RhythmGame(Sound click) {
+        this.click = click;
+    }
 
     @Override public void update(float seconds) {
         round.advance(seconds);
@@ -153,5 +155,4 @@ public final class RhythmGame implements MiniGame {
     @Override public boolean finished() { return round.finished() && round.sinceJudgment() >= FLASH_SECONDS; }
     @Override public int score() { return round.score(); }
     @Override public boolean tracksScore() { return true; }
-    @Override public void dispose() { click.dispose(); }
 }

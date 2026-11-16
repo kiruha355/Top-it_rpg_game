@@ -1,14 +1,16 @@
 package topit.arcade.platform;
 
-import static topit.GameConstants.*;
+import static topit.config.GameConfig.ARCADE_FIELD_BOTTOM;
+import static topit.config.GameConfig.ARCADE_FIELD_LEFT;
+import static topit.config.GameConfig.ARCADE_FIELD_TOP;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.graphics.Color;
 import java.util.Locale;
 import topit.DirectionKey;
-import topit.Painter;
 import topit.arcade.MiniGame;
+import topit.ui.Painter;
 
 public final class PlatformGame implements MiniGame {
     private static final int LEDGE_HEIGHT = 10;
@@ -18,7 +20,7 @@ public final class PlatformGame implements MiniGame {
     private static final int FLAG_BANNER_OFFSET_Y = 29;
     private static final int FLAG_BANNER_WIDTH = 18;
     private static final int FLAG_BANNER_HEIGHT = 13;
-    private static final int HUD_Y = FIELD_TOP + 26;
+    private static final int HUD_Y = ARCADE_FIELD_TOP + 26;
     private static final int STATUS_OFFSET_X = 220;
     private static final float HUD_TEXT_SCALE = 2f;
 
@@ -38,11 +40,11 @@ public final class PlatformGame implements MiniGame {
 
     @Override public void draw(Painter p) {
         String timer = String.format(Locale.ROOT, "Время: %.1fс", level.elapsedSeconds());
-        p.text(timer, FIELD_LEFT, HUD_Y, HUD_TEXT_SCALE);
+        p.text(timer, ARCADE_FIELD_LEFT, HUD_Y, HUD_TEXT_SCALE);
         if (level.finished()) {
             String message = level.won() ? "Флаг взят! Очки: " + level.score() : "Падение! Попробуй снова";
             Color color = level.won() ? Color.LIME : Color.SALMON;
-            p.text(message, FIELD_LEFT + STATUS_OFFSET_X, HUD_Y, HUD_TEXT_SCALE, color);
+            p.text(message, ARCADE_FIELD_LEFT + STATUS_OFFSET_X, HUD_Y, HUD_TEXT_SCALE, color);
         }
         for (PlatformLevel.Ledge ledge : PlatformLevel.LEDGES) {
             int width = ledge.right() - ledge.left();
@@ -58,7 +60,7 @@ public final class PlatformGame implements MiniGame {
             FLAG_BANNER_HEIGHT,
             FLAG
         );
-        float bottom = Math.max(level.y(), FIELD_BOTTOM);
+        float bottom = Math.max(level.y(), ARCADE_FIELD_BOTTOM);
         float height = level.y() + PlatformLevel.SIZE - bottom;
         if (height > 0) p.fillRect(level.x(), bottom, PlatformLevel.SIZE, height, PLAYER);
     }

@@ -5,49 +5,71 @@ import com.badlogic.gdx.Screen;
 import java.util.HashMap;
 import java.util.Map;
 import topit.arcade.ArcadeScreen;
+import topit.assets.GameAssets;
+import topit.screen.GameScreen;
+import topit.screen.MenuScreen;
+import topit.ui.Painter;
 
 public class TopItGame extends Game {
     private final Map<String, Integer> arcadeBestScores = new HashMap<>();
     private Painter painter;
-    private GameScreen hall;
-    private GameScreen courtyard;
+    private GameAssets assets;
+    private GameScreen gameScreen;
 
-    @Override public void create() {
+    @Override
+    public void create() {
         painter = new Painter();
+        assets = new GameAssets();
+        assets.loadAll();
+        painter.attachFont(assets.pixelFont());
         setScreen(new MenuScreen(this));
     }
 
-    public Painter painter() { return painter; }
+    public Painter painter() {
+        return painter;
+    }
+
+    public GameAssets assets() {
+        return assets;
+    }
 
     public void startGame() {
-        Screen menu = getScreen();
-        hall = new GameScreen(this, World.Location.HALL);
-        setScreen(hall);
-        menu.dispose();
+        Screen current = getScreen();
+        gameScreen = new GameScreen(this);
+        setScreen(gameScreen);
+        if (current != null) {
+            current.dispose();
+        }
     }
 
     public void openArcade() {
-        if (getScreen() == hall) setScreen(new ArcadeScreen(painter, arcadeBestScores, this::returnToHall));
+        if (getScreen() == gameScreen) {
+            setScreen(new ArcadeScreen(painter, assets, arcadeBestScores, this::returnFromArcade));
+        }
     }
 
-    public void openCourtyard() {
-        if (courtyard == null) courtyard = new GameScreen(this, World.Location.COURTYARD);
-        setScreen(courtyard);
-    }
-
-    public void openHall() { setScreen(hall); }
-
-    private void returnToHall() {
+    private void returnFromArcade() {
         Screen arcade = getScreen();
-        openHall();
-        arcade.dispose();
+        setScreen(gameScreen);
+        if (arcade != null) {
+            arcade.dispose();
+        }
     }
 
-    @Override public void dispose() {
+    @Override
+    public void dispose() {
         super.dispose();
-        if (getScreen() != null) getScreen().dispose();
-        if (courtyard != null && getScreen() != courtyard) courtyard.dispose();
-        if (hall != null && getScreen() != hall) hall.dispose();
-        painter.dispose();
+        if (getScreen() != null) {
+            getScreen().dispose();
+        }
+        if (gameScreen != null && getScreen() != gameScreen) {
+            gameScreen.dispose();
+        }
+        if (assets != null) {
+            assets.dispose();
+        }
+        if (painter != null) {
+            painter.dispose();
+        }
     }
 }

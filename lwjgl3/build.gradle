@@ -12,6 +12,33 @@ application {
     mainClass = 'topit.lwjgl3.Lwjgl3Launcher'
 }
 
+sourceSets.main.resources.srcDir rootProject.file('assets')
+
+sourceSets {
+    tools
+}
+
+tasks.register('generateCourtyardMap', JavaExec) {
+    classpath = sourceSets.tools.runtimeClasspath
+    mainClass = 'topit.tools.CourtyardMapGenerator'
+    workingDir = rootProject.projectDir
+    systemProperty 'java.awt.headless', 'true'
+}
+
+tasks.register('generateMaiHallMap', JavaExec) {
+    classpath = sourceSets.tools.runtimeClasspath
+    mainClass = 'topit.tools.MaiHallMapGenerator'
+    workingDir = rootProject.projectDir
+    systemProperty 'java.awt.headless', 'true'
+}
+
+tasks.register('generatePixelFont', JavaExec) {
+    classpath = sourceSets.tools.runtimeClasspath
+    mainClass = 'topit.tools.PixelFontGenerator'
+    workingDir = rootProject.projectDir
+    systemProperty 'java.awt.headless', 'true'
+}
+
 tasks.named('run') {
     workingDir = rootProject.file('assets')
     if (System.getProperty('os.name').toLowerCase().contains('mac')) {

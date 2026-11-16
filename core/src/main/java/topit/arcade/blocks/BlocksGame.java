@@ -1,13 +1,16 @@
 package topit.arcade.blocks;
 
-import static topit.GameConstants.*;
+import static topit.config.GameConfig.ARCADE_FIELD_BOTTOM;
+import static topit.config.GameConfig.ARCADE_FIELD_LEFT;
+import static topit.config.GameConfig.ARCADE_FIELD_RIGHT;
+import static topit.config.GameConfig.ARCADE_FIELD_TOP;
 
-import topit.DirectionKey;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.graphics.Color;
-import topit.Painter;
+import topit.DirectionKey;
 import topit.arcade.MiniGame;
+import topit.ui.Painter;
 
 public final class BlocksGame implements MiniGame {
     private static final float SOFT_DROP_INTERVAL = 0.06f;
@@ -51,12 +54,12 @@ public final class BlocksGame implements MiniGame {
     }
 
     @Override public void draw(Painter p) {
-        int cell = (FIELD_TOP - FIELD_BOTTOM) / BlocksBoard.HEIGHT;
+        int cell = (ARCADE_FIELD_TOP - ARCADE_FIELD_BOTTOM) / BlocksBoard.HEIGHT;
         int boardWidth = cell * BlocksBoard.WIDTH;
         int boardHeight = cell * BlocksBoard.HEIGHT;
-        int left = (FIELD_LEFT + FIELD_RIGHT - boardWidth) / 2;
-        int bottom = (FIELD_TOP + FIELD_BOTTOM - boardHeight) / 2;
-        p.text("Очки: " + board.score(), left, FIELD_TOP + SCORE_OFFSET_Y, SCORE_TEXT_SCALE);
+        int left = (ARCADE_FIELD_LEFT + ARCADE_FIELD_RIGHT - boardWidth) / 2;
+        int bottom = (ARCADE_FIELD_TOP + ARCADE_FIELD_BOTTOM - boardHeight) / 2;
+        p.text("Очки: " + board.score(), left, ARCADE_FIELD_TOP + SCORE_OFFSET_Y, SCORE_TEXT_SCALE);
         int ghostY = board.dropY();
         for (int row = 0; row < BlocksBoard.HEIGHT; row++) {
             for (int col = 0; col < BlocksBoard.WIDTH; col++) {

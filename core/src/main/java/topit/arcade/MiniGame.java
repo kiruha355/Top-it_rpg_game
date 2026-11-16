@@ -1,6 +1,6 @@
 package topit.arcade;
 
-import topit.Painter;
+import topit.ui.Painter;
 
 public interface MiniGame {
     void update(float seconds);
