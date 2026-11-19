@@ -32,9 +32,14 @@ public final class ChamberGame implements MiniGame {
     private static final float FRIENDLY_ORB_SIZE = 5f;
     private static final float ENEMY_ORB_SIZE = 10f;
     private static final int HUD_COOLDOWN_WIDTH = 42;
-    private static final int HUD_STATUS_X = 300;
-    private static final int HUD_KEEPERS_X = 605;
+    private static final int HUD_ROOM_X = 205;
+    private static final int HUD_STATUS_X = 330;
+    private static final int HUD_KEEPERS_X = 635;
     private static final float HUD_TEXT_SCALE = 1.5f;
+    private static final int NEXT_BOX_WIDTH = 380;
+    private static final int NEXT_BOX_HEIGHT = 112;
+    private static final int NEXT_BUTTON_WIDTH = 280;
+    private static final int NEXT_BUTTON_HEIGHT = 40;
 
     private static final Color STONE = Painter.rgb(51, 56, 76);
     private static final Color TILE = Painter.rgb(57, 64, 82);
@@ -42,6 +47,8 @@ public final class ChamberGame implements MiniGame {
     private static final Color SHADOW = Painter.rgb(34, 36, 51);
     private static final Color ORANGE = Painter.rgb(255, 136, 88);
     private static final Color CYAN = Painter.rgb(116, 225, 212);
+    private static final Color PANEL = Painter.rgb(24, 34, 48);
+    private static final Color BUTTON = Painter.rgb(62, 92, 114);
     private final Chamber room = new Chamber();
     private final Vector2 target = new Vector2();
     private final Viewport viewport;
@@ -56,6 +63,17 @@ public final class ChamberGame implements MiniGame {
 
     @Override public void update(float seconds) {
         viewport.unproject(target.set(Gdx.input.getX(), Gdx.input.getY()));
+        if (room.canAdvanceRoom()) {
+            boolean keyNext = Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
+                    || Gdx.input.isKeyJustPressed(Input.Keys.E)
+                    || Gdx.input.isKeyJustPressed(Input.Keys.SPACE);
+            boolean buttonClicked = Gdx.input.justTouched() && isOverNextButton(target.x, target.y);
+            if (keyNext || buttonClicked) {
+                room.advanceRoom();
+                pulse.play(KILL_VOLUME, KILL_PITCH, 0);
+            }
+            return;
+        }
         int dx = Boolean.compare(DirectionKey.RIGHT.held(), DirectionKey.LEFT.held());
         int dy = Boolean.compare(DirectionKey.UP.held(), DirectionKey.DOWN.held());
         float previousReload = room.reload;
@@ -65,6 +83,15 @@ public final class ChamberGame implements MiniGame {
         if (room.health < previousHealth) pulse.play(HURT_VOLUME, HURT_PITCH, 0);
         else if (room.keepers.size() < enemies) pulse.play(KILL_VOLUME, KILL_PITCH, 0);
         else if (room.reload > previousReload) pulse.play(SHOT_VOLUME, SHOT_PITCH, 0);
+    }
+
+    private boolean isOverNextButton(float x, float y) {
+        float boxLeft = (Chamber.LEFT + Chamber.RIGHT - NEXT_BOX_WIDTH) / 2f;
+        float boxBottom = (Chamber.BOTTOM + Chamber.TOP - NEXT_BOX_HEIGHT) / 2f;
+        float buttonLeft = boxLeft + (NEXT_BOX_WIDTH - NEXT_BUTTON_WIDTH) / 2f;
+        float buttonBottom = boxBottom + 16f;
+        return x >= buttonLeft && x <= buttonLeft + NEXT_BUTTON_WIDTH
+                && y >= buttonBottom && y <= buttonBottom + NEXT_BUTTON_HEIGHT;
     }
 
     @Override public void draw(Painter p) {
@@ -87,7 +114,7 @@ public final class ChamberGame implements MiniGame {
                 }
             }
         }
-        for (Rectangle pillar : Chamber.PILLARS) {
+        for (Rectangle pillar : room.pillars()) {
             p.fillRect(pillar.x + 4, pillar.y - 4, pillar.width, pillar.height, SHADOW);
             p.fillRect(pillar.x, pillar.y, pillar.width, pillar.height, EDGE);
             p.fillRect(pillar.x + 4, pillar.y + 9, pillar.width - 8, pillar.height - 13, STONE);
@@ -124,12 +151,34 @@ public final class ChamberGame implements MiniGame {
         p.fillRect(left + 67, Chamber.TOP + 20, HUD_COOLDOWN_WIDTH, 4, STONE);
         float readyFraction = 1f - room.cooldown / Chamber.ROLL_COOLDOWN;
         p.fillRect(left + 67, Chamber.TOP + 20, HUD_COOLDOWN_WIDTH * readyFraction, 4, CYAN);
-        p.text("Стражи: " + room.keepers.size() + "/" + Chamber.INITIAL_KEEPER_COUNT, HUD_KEEPERS_X, Chamber.TOP + 29, HUD_TEXT_SCALE);
-        if (finished()) {
-            String message = room.health > 0 ? "Комната пройдена! Очки: " + room.score() : "Попытка окончена";
-            Color color = room.health > 0 ? Color.LIME : Color.SALMON;
+        p.text("Комната " + room.roomNumber() + "/" + Chamber.TOTAL_ROOMS, HUD_ROOM_X, Chamber.TOP + 29, HUD_TEXT_SCALE);
+        p.text("Стражи: " + room.keepers.size(), HUD_KEEPERS_X, Chamber.TOP + 29, HUD_TEXT_SCALE);
+        if (room.canAdvanceRoom()) {
+            drawNextRoomPrompt(p);
+        } else if (finished()) {
+            String message = room.won() ? "Победа! Очки: " + room.score() : "Попытка окончена";
+            Color color = room.won() ? Color.LIME : Color.SALMON;
             p.text(message, HUD_STATUS_X, Chamber.TOP + 29, HUD_TEXT_SCALE, color);
         }
+    }
+
+    private void drawNextRoomPrompt(Painter p) {
+        int boxLeft = (Chamber.LEFT + Chamber.RIGHT - NEXT_BOX_WIDTH) / 2;
+        int boxBottom = (Chamber.BOTTOM + Chamber.TOP - NEXT_BOX_HEIGHT) / 2;
+        int buttonLeft = boxLeft + (NEXT_BOX_WIDTH - NEXT_BUTTON_WIDTH) / 2;
+        int buttonBottom = boxBottom + 16;
+        p.fillRect(boxLeft - 3, boxBottom - 3, NEXT_BOX_WIDTH + 6, NEXT_BOX_HEIGHT + 6, EDGE);
+        p.fillRect(boxLeft, boxBottom, NEXT_BOX_WIDTH, NEXT_BOX_HEIGHT, PANEL);
+        p.text(
+            "Комната " + room.roomNumber() + " пройдена!  Очки: " + room.score(),
+            boxLeft + 26,
+            boxBottom + 88,
+            HUD_TEXT_SCALE,
+            Color.LIME
+        );
+        p.fillRect(buttonLeft - 2, buttonBottom - 2, NEXT_BUTTON_WIDTH + 4, NEXT_BUTTON_HEIGHT + 4, CYAN);
+        p.fillRect(buttonLeft, buttonBottom, NEXT_BUTTON_WIDTH, NEXT_BUTTON_HEIGHT, BUTTON);
+        p.text("Следующая комната [Enter]", buttonLeft + 24, buttonBottom + 27, HUD_TEXT_SCALE);
     }
 
     private void actor(Painter p, float x, float y, int srcX, Color tint) {

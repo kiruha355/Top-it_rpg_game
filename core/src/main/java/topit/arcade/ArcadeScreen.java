@@ -86,7 +86,7 @@ public final class ArcadeScreen extends ScreenAdapter {
             new Entry("Змейка", "Стрелки или WASD - поворот", SnakeGame::new),
             new Entry(
                 "Зал стражей",
-                "WASD или стрелки - ходьба    Мышь + ЛКМ - огонь    Пробел - перекат",
+                "WASD/стрелки - ходьба   Мышь+ЛКМ - огонь   Пробел - перекат   Enter - далее",
                 () -> new ChamberGame(viewport, assets.chamberSprites(), assets.chamberPulseSound())
             ),
             new Entry("Блоки", "A/D - сдвиг   W - поворот   S - быстрее   или стрелки   Пробел - сброс", BlocksGame::new),

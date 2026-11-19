@@ -13,6 +13,7 @@ final class Chamber {
     static final int RIGHT = 746;
     static final int BOTTOM = 85;
     static final int TOP = 455;
+    static final int TOTAL_ROOMS = 3;
     static final float WALK_SPEED = 205f;
     static final float PATROL_SPEED = 28f;
     static final float WARNING = 0.65f;
@@ -21,11 +22,24 @@ final class Chamber {
     static final float ROLL_SPEED = 390f;
     static final int PLAYER_MAX_HEALTH = 3;
     static final int KEEPER_MAX_HEALTH = 3;
+    static final int FINAL_ROOM_KEEPER_HEALTH = 4;
     static final int INITIAL_KEEPER_COUNT = 3;
     static final float PLAYER_RELOAD_SECONDS = 0.19f;
     static final float ENEMY_ORB_SPEED = 120f;
     static final List<Rectangle> PILLARS = Collections.unmodifiableList(Arrays.asList(
             new Rectangle(235, 230, 46, 44), new Rectangle(519, 230, 46, 44)));
+
+    private static final List<Rectangle> ROOM_TWO_PILLARS = Collections.unmodifiableList(Arrays.asList(
+            new Rectangle(165, 200, 46, 44),
+            new Rectangle(589, 200, 46, 44),
+            new Rectangle(495, 285, 46, 44)
+    ));
+    private static final List<Rectangle> ROOM_THREE_PILLARS = Collections.unmodifiableList(Arrays.asList(
+            new Rectangle(165, 200, 46, 44),
+            new Rectangle(589, 200, 46, 44),
+            new Rectangle(260, 285, 46, 44),
+            new Rectangle(494, 285, 46, 44)
+    ));
 
     private static final float DIAGONAL_FACTOR = (float) (1.0 / Math.sqrt(2.0));
     private static final float PLAYER_RADIUS = 9f;
@@ -49,18 +63,26 @@ final class Chamber {
     private static final float MAX_UPDATE_SECONDS = 0.1f;
     private static final float MAX_STEP_SECONDS = 1f / 120f;
     private static final int POINTS_PER_KEEPER = 100;
+    private static final int POINTS_PER_ROOM_CLEAR = 100;
     private static final int POINTS_PER_REMAINING_HEALTH = 50;
 
     static final class Keeper {
         final Vector2 pos, aim = new Vector2();
         final float homeX;
         float wait, patrol = 1, flash;
-        int health = KEEPER_MAX_HEALTH;
+        int health;
+
         Keeper(float x, float y, float delay) {
-            pos = new Vector2(x, y);
-            homeX = x;
-            wait = delay;
+            this(x, y, delay, KEEPER_MAX_HEALTH);
         }
+
+        Keeper(float x, float y, float delay, int health) {
+            this.pos = new Vector2(x, y);
+            this.homeX = x;
+            this.wait = delay;
+            this.health = health;
+        }
+
         boolean warning() { return wait <= WARNING; }
     }
 
@@ -82,24 +104,74 @@ final class Chamber {
 
     final Vector2 player = new Vector2(PLAYER_START_X, PLAYER_START_Y), aim = new Vector2(0, 1);
     final Vector2 rollDir = new Vector2(0, 1);
-    final List<Keeper> keepers = new ArrayList<>(Arrays.asList(
-            new Keeper(LEFT_KEEPER_X, SIDE_KEEPER_Y, FIRST_KEEPER_DELAY),
-            new Keeper(CENTER_KEEPER_X, CENTER_KEEPER_Y, FIRST_KEEPER_DELAY + KEEPER_DELAY_STEP),
-            new Keeper(RIGHT_KEEPER_X, SIDE_KEEPER_Y, FIRST_KEEPER_DELAY + KEEPER_DELAY_STEP * 2)));
+    final List<Keeper> keepers = new ArrayList<>();
     final List<Orb> orbs = new ArrayList<>();
+    private List<Rectangle> pillars = PILLARS;
+    private int roomNumber = 1;
+    private int totalDefeated;
+    private int roomsCleared;
     int health = PLAYER_MAX_HEALTH;
     float rollTime, cooldown, hurtTime, reload;
 
-    boolean finished() { return health == 0 || keepers.isEmpty(); }
-    int defeatedKeepers() { return INITIAL_KEEPER_COUNT - keepers.size(); }
+    Chamber() {
+        loadRoom(1);
+    }
+
+    int roomNumber() { return roomNumber; }
+    List<Rectangle> pillars() { return pillars; }
+    boolean roomCleared() { return health > 0 && keepers.isEmpty(); }
+    boolean canAdvanceRoom() { return roomCleared() && roomNumber < TOTAL_ROOMS; }
+    boolean won() { return roomCleared() && roomNumber == TOTAL_ROOMS; }
+    boolean finished() { return health == 0 || won(); }
+    int defeatedKeepers() { return totalDefeated; }
 
     int score() {
-        int base = defeatedKeepers() * POINTS_PER_KEEPER;
-        return keepers.isEmpty() ? base + health * POINTS_PER_REMAINING_HEALTH : base;
+        int base = totalDefeated * POINTS_PER_KEEPER + roomsCleared * POINTS_PER_ROOM_CLEAR;
+        return won() ? base + health * POINTS_PER_REMAINING_HEALTH : base;
+    }
+
+    boolean advanceRoom() {
+        if (!canAdvanceRoom()) {
+            return false;
+        }
+        health = Math.min(PLAYER_MAX_HEALTH, health + 1);
+        loadRoom(roomNumber + 1);
+        return true;
+    }
+
+    private void loadRoom(int number) {
+        roomNumber = number;
+        player.set(PLAYER_START_X, PLAYER_START_Y);
+        aim.set(0, 1);
+        rollDir.set(0, 1);
+        rollTime = 0;
+        cooldown = 0;
+        hurtTime = 0;
+        reload = 0;
+        orbs.clear();
+        keepers.clear();
+        if (number == 1) {
+            pillars = PILLARS;
+            keepers.add(new Keeper(LEFT_KEEPER_X, SIDE_KEEPER_Y, FIRST_KEEPER_DELAY));
+            keepers.add(new Keeper(CENTER_KEEPER_X, CENTER_KEEPER_Y, FIRST_KEEPER_DELAY + KEEPER_DELAY_STEP));
+            keepers.add(new Keeper(RIGHT_KEEPER_X, SIDE_KEEPER_Y, FIRST_KEEPER_DELAY + KEEPER_DELAY_STEP * 2));
+        } else if (number == 2) {
+            pillars = ROOM_TWO_PILLARS;
+            keepers.add(new Keeper(150f, 395f, 1.4f));
+            keepers.add(new Keeper(320f, 415f, 2.0f));
+            keepers.add(new Keeper(480f, 415f, 2.6f));
+            keepers.add(new Keeper(650f, 395f, 3.2f));
+        } else {
+            pillars = ROOM_THREE_PILLARS;
+            keepers.add(new Keeper(140f, 395f, 1.2f, FINAL_ROOM_KEEPER_HEALTH));
+            keepers.add(new Keeper(320f, 420f, 1.8f, FINAL_ROOM_KEEPER_HEALTH));
+            keepers.add(new Keeper(480f, 420f, 2.4f, FINAL_ROOM_KEEPER_HEALTH));
+            keepers.add(new Keeper(660f, 395f, 3.0f, FINAL_ROOM_KEEPER_HEALTH));
+        }
     }
 
     void update(float seconds, int dx, int dy, Vector2 target, boolean firing, boolean roll) {
-        if (finished()) return;
+        if (finished() || canAdvanceRoom()) return;
         if (roll && cooldown <= 0) {
             if (dx != 0 || dy != 0) rollDir.set(dx, dy).nor();
             else rollDir.set(target).sub(player).nor();
@@ -108,7 +180,7 @@ final class Chamber {
             cooldown = ROLL_COOLDOWN;
         }
         float left = Math.min(seconds, MAX_UPDATE_SECONDS);
-        while (left > 0 && !finished()) {
+        while (left > 0 && !finished() && !canAdvanceRoom()) {
             float dt = Math.min(left, MAX_STEP_SECONDS);
             advance(dt, dx, dy, target, firing);
             left -= dt;
@@ -144,7 +216,13 @@ final class Chamber {
         for (int i = orbs.size() - 1; i >= 0; i--) {
             Orb orb = orbs.get(i);
             orb.pos.mulAdd(orb.velocity, dt);
-            if (!open(orb.pos.x, orb.pos.y, ORB_RADIUS) || impact(orb, rolling)) orbs.remove(i);
+            if (!open(orb.pos.x, orb.pos.y, ORB_RADIUS) || impact(orb, rolling)) {
+                orbs.remove(i);
+                if (keepers.isEmpty()) {
+                    orbs.clear();
+                    break;
+                }
+            }
         }
         rollTime = Math.max(0, rollTime - dt);
         cooldown = Math.max(0, cooldown - dt);
@@ -163,7 +241,13 @@ final class Chamber {
                 Keeper enemy = keepers.get(i);
                 if (orb.pos.dst2(enemy.pos) <= hitDistance * hitDistance) {
                     enemy.flash = HIT_FLASH_SECONDS;
-                    if (--enemy.health == 0) keepers.remove(i);
+                    if (--enemy.health == 0) {
+                        keepers.remove(i);
+                        totalDefeated++;
+                        if (keepers.isEmpty()) {
+                            roomsCleared++;
+                        }
+                    }
                     return true;
                 }
             }
@@ -187,9 +271,9 @@ final class Chamber {
         if (open(player.x, y, PLAYER_RADIUS)) player.y = y;
     }
 
-    private static boolean open(float x, float y, float r) {
+    private boolean open(float x, float y, float r) {
         if (x - r < LEFT || x + r > RIGHT || y - r < BOTTOM || y + r > TOP) return false;
-        for (Rectangle pillar : PILLARS) {
+        for (Rectangle pillar : pillars) {
             float nearestX = MathUtils.clamp(x, pillar.x, pillar.x + pillar.width);
             float nearestY = MathUtils.clamp(y, pillar.y, pillar.y + pillar.height);
             if (Vector2.dst2(x, y, nearestX, nearestY) < r * r) return false;

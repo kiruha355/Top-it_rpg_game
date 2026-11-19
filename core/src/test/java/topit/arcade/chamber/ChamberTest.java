@@ -55,19 +55,32 @@ public class ChamberTest {
         assertTrue(room.orbs.stream().noneMatch(orb -> !orb.friendly() || orb.pos().y > 230));
     }
 
-    @Test public void roomCanBeClearedThroughOrdinaryMovementAndFire() {
+    @Test public void roomCanBeClearedAndAdvancesAcrossAllThreeRooms() {
         Chamber room = new Chamber();
-        for (int i = 0; i < 900 && !room.finished(); i++) {
-            Chamber.Keeper closest = room.keepers.get(0);
-            for (Chamber.Keeper enemy : room.keepers) {
-                if (room.player.dst2(enemy.pos) < room.player.dst2(closest.pos)) closest = enemy;
+        for (int expectedRoom = 1; expectedRoom <= Chamber.TOTAL_ROOMS; expectedRoom++) {
+            assertEquals(expectedRoom, room.roomNumber());
+            for (int i = 0; i < 1200 && !room.roomCleared() && !room.finished(); i++) {
+                Chamber.Keeper closest = room.keepers.get(0);
+                for (Chamber.Keeper enemy : room.keepers) {
+                    if (room.player.dst2(enemy.pos) < room.player.dst2(closest.pos)) closest = enemy;
+                }
+                int dx = room.player.x < closest.pos.x - 16 ? 1 : room.player.x > closest.pos.x + 16 ? -1 : 0;
+                int dy = room.player.y < 340 ? 1 : 0;
+                room.update(FRAME, dx, dy, closest.pos, true, i % 60 == 0);
             }
-            room.update(FRAME, 0, room.player.y < 321 ? 1 : 0, closest.pos, true, false);
+            assertTrue(room.roomCleared());
+            assertTrue(room.keepers.isEmpty());
+            assertTrue(room.orbs.isEmpty());
+            assertTrue(room.health > 0);
+            if (expectedRoom < Chamber.TOTAL_ROOMS) {
+                assertTrue(room.canAdvanceRoom());
+                assertFalse(room.finished());
+                assertTrue(room.advanceRoom());
+            }
         }
+        assertTrue(room.won());
         assertTrue(room.finished());
-        assertTrue(room.keepers.isEmpty());
-        assertEquals(Chamber.INITIAL_KEEPER_COUNT, room.defeatedKeepers());
-        assertTrue(room.health > 0);
-        assertTrue(room.score() >= 350);
+        assertEquals(11, room.defeatedKeepers());
+        assertTrue(room.score() >= 1400);
     }
 }

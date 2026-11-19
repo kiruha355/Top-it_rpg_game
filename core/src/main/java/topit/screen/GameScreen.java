@@ -144,7 +144,12 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private boolean isNearHallEntrance() {
-        return isWithinInteractionRadius(GameConfig.COURTYARD_HALL_ENTRANCE_X, GameConfig.COURTYARD_HALL_ENTRANCE_Y);
+        float px = session.player().x();
+        float py = session.player().y();
+        return px >= GameConfig.COURTYARD_PORCH_LEFT
+            && px <= GameConfig.COURTYARD_PORCH_RIGHT
+            && py >= GameConfig.COURTYARD_PORCH_BOTTOM
+            && py <= GameConfig.COURTYARD_PORCH_TOP;
     }
 
     private boolean isNearArcade() {
