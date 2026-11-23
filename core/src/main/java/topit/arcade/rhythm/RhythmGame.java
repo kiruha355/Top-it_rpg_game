@@ -10,6 +10,7 @@ public final class RhythmGame implements MiniGame {
     private static final DirectionKey[] LANES = {DirectionKey.LEFT, DirectionKey.DOWN, DirectionKey.UP, DirectionKey.RIGHT};
     private static final int[] DX = {-1, 0, 0, 1};
     private static final int[] DY = {0, -1, 1, 0};
+    private static final int PASS_ACCURACY_PERCENT = 70;
     private static final float FLASH_SECONDS = 0.30f;
     private static final float METRONOME_VOLUME = 0.55f;
     private static final float DOWNBEAT_PITCH = 1.4f;
@@ -153,6 +154,7 @@ public final class RhythmGame implements MiniGame {
     }
 
     @Override public boolean finished() { return round.finished() && round.sinceJudgment() >= FLASH_SECONDS; }
+    @Override public boolean passed() { return round.accuracyPercent() >= PASS_ACCURACY_PERCENT; }
     @Override public int score() { return round.score(); }
     @Override public boolean tracksScore() { return true; }
 }

@@ -6,6 +6,9 @@ import java.util.HashMap;
 import java.util.Map;
 import topit.arcade.ArcadeScreen;
 import topit.assets.GameAssets;
+import topit.game.StorySetup;
+import topit.life.PreferencesRestStore;
+import topit.life.StudentLife;
 import topit.screen.GameScreen;
 import topit.screen.MenuScreen;
 import topit.ui.Painter;
@@ -15,6 +18,7 @@ public class TopItGame extends Game {
     private Painter painter;
     private GameAssets assets;
     private GameScreen gameScreen;
+    private StudentLife life;
 
     @Override
     public void create() {
@@ -35,7 +39,8 @@ public class TopItGame extends Game {
 
     public void startGame() {
         Screen current = getScreen();
-        gameScreen = new GameScreen(this);
+        life = new StudentLife(StorySetup.createCurriculum(), new PreferencesRestStore(), System::currentTimeMillis);
+        gameScreen = new GameScreen(this, life);
         setScreen(gameScreen);
         if (current != null) {
             current.dispose();
@@ -44,7 +49,7 @@ public class TopItGame extends Game {
 
     public void openArcade() {
         if (getScreen() == gameScreen) {
-            setScreen(new ArcadeScreen(painter, assets, arcadeBestScores, this::returnFromArcade));
+            setScreen(new ArcadeScreen(painter, assets, arcadeBestScores, life, this::returnFromArcade));
         }
     }
 

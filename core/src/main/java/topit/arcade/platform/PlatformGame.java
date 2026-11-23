@@ -66,6 +66,7 @@ public final class PlatformGame implements MiniGame {
     }
 
     @Override public boolean finished() { return level.finished(); }
+    @Override public boolean passed() { return level.won(); }
     @Override public int score() { return level.score(); }
     @Override public boolean tracksScore() { return true; }
 }

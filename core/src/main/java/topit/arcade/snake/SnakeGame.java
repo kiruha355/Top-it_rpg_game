@@ -8,6 +8,7 @@ import topit.config.GameConfig;
 import topit.ui.Painter;
 
 public final class SnakeGame implements MiniGame {
+    private static final int PASS_FOOD_EATEN = 12;
     private static final int COLS = 24;
     private static final int ROWS = 15;
     private static final int TILE = 24;
@@ -74,6 +75,7 @@ public final class SnakeGame implements MiniGame {
     }
 
     @Override public boolean finished() { return snake.finished(); }
+    @Override public boolean passed() { return snake.won() || snake.foodEaten() >= PASS_FOOD_EATEN; }
     @Override public int score() { return snake.score(); }
     @Override public boolean tracksScore() { return true; }
 }

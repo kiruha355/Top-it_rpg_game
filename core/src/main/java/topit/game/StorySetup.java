@@ -5,13 +5,16 @@ import topit.dialogue.Dialogue;
 import topit.dialogue.DialogueChoice;
 import topit.dialogue.DialogueEffect;
 import topit.dialogue.DialogueNode;
+import topit.arcade.MiniGameKind;
 import topit.inventory.Item;
+import topit.life.StudyTask;
 import topit.quest.Quest;
 import topit.quest.QuestStage;
 import topit.world.Npc;
 import topit.world.World;
 
 import java.util.Arrays;
+import java.util.List;
 
 public final class StorySetup {
     private static final String QUEST_INTRO_ID = "intro_campus";
@@ -19,6 +22,20 @@ public final class StorySetup {
     private static final String FLAG_INTRO_TALKED = "intro_talked";
 
     private StorySetup() {
+    }
+
+    public static List<StudyTask> createCurriculum() {
+        return Arrays.asList(
+            new StudyTask("Лабораторная работа №1", MiniGameKind.SNAKE),
+            new StudyTask("Контрольная работа №1", MiniGameKind.BLOCKS),
+            new StudyTask("Зачёт №1", MiniGameKind.PLATFORM),
+            new StudyTask("Лабораторная работа №2", MiniGameKind.RHYTHM),
+            new StudyTask("Контрольная работа №2", MiniGameKind.CHAMBER),
+            new StudyTask("Зачёт №2", MiniGameKind.SNAKE),
+            new StudyTask("Лабораторная работа №3", MiniGameKind.BLOCKS),
+            new StudyTask("Контрольная работа №3", MiniGameKind.PLATFORM),
+            new StudyTask("Зачёт №3", MiniGameKind.RHYTHM)
+        );
     }
 
     public static GameSession createCourtyardSession(World world) {

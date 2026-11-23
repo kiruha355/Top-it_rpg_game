@@ -13,6 +13,7 @@ import topit.arcade.MiniGame;
 import topit.ui.Painter;
 
 public final class BlocksGame implements MiniGame {
+    private static final int PASS_LINES = 8;
     private static final float SOFT_DROP_INTERVAL = 0.06f;
     private static final int CELL_GAP = 1;
     private static final int GHOST_INSET = 2;
@@ -109,6 +110,7 @@ public final class BlocksGame implements MiniGame {
     }
 
     @Override public boolean finished() { return board.finished(); }
+    @Override public boolean passed() { return board.linesCleared() >= PASS_LINES; }
     @Override public int score() { return (int) board.score(); }
     @Override public boolean tracksScore() { return true; }
 }

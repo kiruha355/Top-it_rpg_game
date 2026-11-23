@@ -16,7 +16,9 @@ import topit.assets.GameAssets;
 import topit.config.GameConfig;
 import topit.game.GameSession;
 import topit.game.StorySetup;
+import topit.life.StudentLife;
 import topit.ui.HudOverlay;
+import topit.ui.WinterAtmosphere;
 import topit.ui.WorldRenderer;
 import topit.world.Npc;
 import topit.world.World;
@@ -32,14 +34,19 @@ public class GameScreen extends ScreenAdapter {
     private final WorldRenderer renderer;
     private final Stage ui;
     private final HudOverlay hud;
+    private final StudentLife life;
+    private final WinterAtmosphere atmosphere = new WinterAtmosphere();
+    private int shownDay;
     private boolean inHall;
     private float courtyardX;
     private float courtyardY;
     private float hallX;
     private float hallY;
 
-    public GameScreen(TopItGame game) {
+    public GameScreen(TopItGame game, StudentLife life) {
         this.game = game;
+        this.life = life;
+        this.shownDay = life.clock().day();
         this.assets = game.assets();
         this.courtyardWorld = assets.createCourtyardWorld();
         this.hallWorld = assets.createHallWorld();
@@ -56,7 +63,8 @@ public class GameScreen extends ScreenAdapter {
             this::advanceDialogue,
             this::chooseDialogueOption,
             this::triggerLocationAction,
-            this::exitHall
+            this::exitHall,
+            this::goHome
         );
         this.ui.addActor(hud);
         refreshUi();
@@ -76,11 +84,27 @@ public class GameScreen extends ScreenAdapter {
         Texture background = inHall ? assets.hallTexture() : assets.courtyardTexture();
         renderer.render(camera, background, session, inHall);
         ui.getViewport().apply();
+        if (!inHall) {
+            atmosphere.draw(game.painter(), ui.getCamera().combined, life.clock().lightPhase());
+        }
         ui.act(delta);
         ui.draw();
     }
 
     private void update(float seconds) {
+        life.update(seconds);
+        atmosphere.update(seconds);
+        if (life.clock().day() != shownDay) {
+            startNewDay();
+        }
+        if (life.resting()) {
+            refreshUi();
+            followPlayer();
+            return;
+        }
+        if (Gdx.input.isKeyJustPressed(Keys.H) && !session.isDialogueActive()) {
+            goHome();
+        }
         if (Gdx.input.isKeyJustPressed(Keys.I)) {
             hud.toggleInventory();
             refreshUi();
@@ -106,6 +130,22 @@ public class GameScreen extends ScreenAdapter {
             refreshUi();
         }
         followPlayer();
+    }
+
+    private void goHome() {
+        if (life.resting() || life.plan().allDone()) {
+            return;
+        }
+        life.goHome();
+        startNewDay();
+    }
+
+    private void startNewDay() {
+        shownDay = life.clock().day();
+        session.closeDialogue();
+        exitHall();
+        session.player().reset(session.world());
+        refreshUi();
     }
 
     private void handleInteractKey() {
@@ -202,7 +242,7 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void refreshUi() {
-        hud.refresh(session, currentActionLabel(), inHall);
+        hud.refresh(session, life, currentActionLabel(), inHall);
     }
 
     @Override

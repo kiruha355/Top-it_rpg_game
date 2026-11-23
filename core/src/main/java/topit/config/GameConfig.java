@@ -75,6 +75,22 @@ public final class GameConfig {
     public static final float UI_FONT_SCALE_SMALL = 1.6f;
     public static final float UI_FONT_SCALE_SPEAKER = 2.2f;
 
+    public static final float REAL_SECONDS_PER_GAME_MINUTE = 2f;
+    public static final int MINUTES_PER_HOUR = 60;
+    public static final int DAY_START_MINUTE = 9 * MINUTES_PER_HOUR;
+    public static final int DUSK_START_MINUTE = 15 * MINUTES_PER_HOUR;
+    public static final int NIGHT_START_MINUTE = 17 * MINUTES_PER_HOUR + 30;
+    public static final int DAY_END_MINUTE = 24 * MINUTES_PER_HOUR;
+    public static final int START_MONEY = 50;
+    public static final float MAX_FOOD = 5f;
+    public static final int MAX_ENERGY = 5;
+    public static final int TASK_REWARD_MONEY = 100;
+    public static final float TASK_FOOD_COST = 0.5f;
+    public static final int TASK_FAILURE_ENERGY_COST = 1;
+    public static final long REST_DURATION_MILLIS = 3L * 60L * 60L * 1000L;
+    public static final int TASKS_PER_DAY = 3;
+    public static final String LIFE_PREFERENCES_NAME = "topit-student-life";
+
     private GameConfig() {
     }
 }
