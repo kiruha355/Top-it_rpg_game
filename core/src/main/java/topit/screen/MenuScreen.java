@@ -5,8 +5,10 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.ui.Container;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
+import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
@@ -26,7 +28,14 @@ public class MenuScreen extends ScreenAdapter {
         root.setFillParent(true);
 
         Label title = new Label(GameConfig.GAME_TITLE, skin, "title");
-        TextButton play = new TextButton("Играть", skin);
+        Label titleShadow = new Label(GameConfig.GAME_TITLE, skin, "title-shadow");
+        float shadow = GameConfig.MENU_TITLE_SHADOW_OFFSET;
+        Stack titleStack = new Stack(
+            new Container<>(titleShadow).padLeft(shadow).padTop(shadow),
+            new Container<>(title).padRight(shadow).padBottom(shadow)
+        );
+        TextButton play = new TextButton("Играть", skin, "menu");
+        play.getLabelCell().padBottom(GameConfig.MENU_BUTTON_LABEL_LIFT);
         play.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
@@ -34,7 +43,7 @@ public class MenuScreen extends ScreenAdapter {
             }
         });
 
-        root.add(title).padBottom(GameConfig.MENU_TITLE_SPACING).row();
+        root.add(titleStack).padBottom(GameConfig.MENU_TITLE_SPACING).row();
         root.add(play).size(GameConfig.MENU_PLAY_BUTTON_WIDTH, GameConfig.MENU_PLAY_BUTTON_HEIGHT);
         stage.addActor(root);
     }

@@ -135,7 +135,7 @@ class StudentLifeTest {
         life.reportResult(MiniGameKind.BLOCKS, true);
         life.reportResult(MiniGameKind.PLATFORM, true);
         assertFalse(life.plan().allDone());
-        life.goHome();
+        life.startNextDay();
         life.reportResult(MiniGameKind.RHYTHM, true);
         assertTrue(life.plan().allDone());
     }

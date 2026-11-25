@@ -35,11 +35,11 @@ public final class StudentLife {
         }
         clock.advance(realSeconds);
         if (clock.dayOver()) {
-            goHome();
+            startNextDay();
         }
     }
 
-    public void goHome() {
+    public void startNextDay() {
         clock.startNextDay();
         stats.sleepAtHome();
         plan.releaseNextDay();

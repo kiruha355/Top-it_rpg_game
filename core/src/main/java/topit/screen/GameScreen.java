@@ -63,8 +63,7 @@ public class GameScreen extends ScreenAdapter {
             this::advanceDialogue,
             this::chooseDialogueOption,
             this::triggerLocationAction,
-            this::exitHall,
-            this::goHome
+            this::exitHall
         );
         this.ui.addActor(hud);
         refreshUi();
@@ -102,8 +101,8 @@ public class GameScreen extends ScreenAdapter {
             followPlayer();
             return;
         }
-        if (Gdx.input.isKeyJustPressed(Keys.H) && !session.isDialogueActive()) {
-            goHome();
+        if (hud.introVisible() && (Gdx.input.isKeyJustPressed(Keys.ANY_KEY) || Gdx.input.justTouched())) {
+            hud.hideIntro();
         }
         if (Gdx.input.isKeyJustPressed(Keys.I)) {
             hud.toggleInventory();
@@ -130,14 +129,6 @@ public class GameScreen extends ScreenAdapter {
             refreshUi();
         }
         followPlayer();
-    }
-
-    private void goHome() {
-        if (life.resting() || life.plan().allDone()) {
-            return;
-        }
-        life.goHome();
-        startNewDay();
     }
 
     private void startNewDay() {

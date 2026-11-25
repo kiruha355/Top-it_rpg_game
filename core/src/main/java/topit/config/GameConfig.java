@@ -54,8 +54,11 @@ public final class GameConfig {
     public static final int GREETING_OFFSET_Y = 18;
     public static final int GREETING_BORDER = 2;
 
-    public static final float MENU_TITLE_SCALE = 5.0f;
-    public static final float MENU_PLAY_BUTTON_WIDTH = 280f;
+    public static final float MENU_TITLE_SCALE = 7.0f;
+    public static final float MENU_TITLE_SHADOW_OFFSET = 7f;
+    public static final float MENU_BUTTON_FONT_SCALE = 3.0f;
+    public static final float MENU_BUTTON_LABEL_LIFT = 10f;
+    public static final float MENU_PLAY_BUTTON_WIDTH = 360f;
     public static final float MENU_PLAY_BUTTON_HEIGHT = 52f;
     public static final float MENU_TITLE_SPACING = 36f;
 
@@ -74,6 +77,7 @@ public final class GameConfig {
     public static final float UI_FONT_SCALE_DEFAULT = 2.0f;
     public static final float UI_FONT_SCALE_SMALL = 1.6f;
     public static final float UI_FONT_SCALE_SPEAKER = 2.2f;
+    public static final float UI_FONT_SCALE_HUD = 1.0f;
 
     public static final float REAL_SECONDS_PER_GAME_MINUTE = 2f;
     public static final int MINUTES_PER_HOUR = 60;

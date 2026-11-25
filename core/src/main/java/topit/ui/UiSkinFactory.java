@@ -31,6 +31,10 @@ public final class UiSkinFactory {
         skin.add("title-font", titleFont, BitmapFont.class);
         skin.add("speaker-font", speakerFont, BitmapFont.class);
         skin.add("small-font", smallFont, BitmapFont.class);
+        BitmapFont hudFont = cloneFont(font, GameConfig.UI_FONT_SCALE_HUD);
+        skin.add("hud-font", hudFont, BitmapFont.class);
+        BitmapFont menuButtonFont = cloneFont(font, GameConfig.MENU_BUTTON_FONT_SCALE);
+        skin.add("menu-button-font", menuButtonFont, BitmapFont.class);
 
         font.getData().setScale(GameConfig.UI_FONT_SCALE_DEFAULT);
 
@@ -74,6 +78,8 @@ public final class UiSkinFactory {
         skin.add("small", new LabelStyle(smallFont, Painter.rgb(214, 224, 236)));
         skin.add("muted", new LabelStyle(smallFont, Painter.rgb(154, 172, 194)));
         skin.add("accent", new LabelStyle(smallFont, Painter.rgb(245, 206, 102)));
+        skin.add("hud", new LabelStyle(hudFont, Color.WHITE));
+        skin.add("title-shadow", new LabelStyle(titleFont, Painter.rgb(56, 76, 99)));
 
         Drawable btnUp = createBevelButton(
             skin,
@@ -111,6 +117,17 @@ public final class UiSkinFactory {
         choiceStyle.fontColor = Painter.rgb(233, 237, 242);
         choiceStyle.overFontColor = Painter.rgb(220, 245, 255);
         skin.add("choice", choiceStyle);
+
+        TextButtonStyle menuStyle = new TextButtonStyle(buttonStyle);
+        menuStyle.font = menuButtonFont;
+        skin.add("menu", menuStyle);
+
+        TextButtonStyle linkStyle = new TextButtonStyle();
+        linkStyle.font = hudFont;
+        linkStyle.fontColor = Painter.rgb(214, 224, 236);
+        linkStyle.overFontColor = Color.WHITE;
+        linkStyle.downFontColor = Painter.rgb(245, 206, 102);
+        skin.add("link", linkStyle);
 
         skin.add("white-pixel", createSolidDrawable(skin, "white-pixel-tex", Color.WHITE), Drawable.class);
         return skin;
