@@ -31,6 +31,11 @@ public final class GameConfig {
     public static final float COURTYARD_PORCH_RIGHT = 1280f;
     public static final float COURTYARD_PORCH_BOTTOM = 2170f;
     public static final float COURTYARD_PORCH_TOP = 2260f;
+    public static final float COFIX_DOOR_X = 1548f;
+    public static final float COFIX_DOOR_Y = 722f;
+    public static final float COFIX_PORCH_SLOPE = 171f / 298f;
+    public static final float COFIX_PORCH_HALF_WIDTH = 52f;
+    public static final float COFIX_PORCH_DEPTH = 48f;
     public static final float HALL_SPAWN_X = 800f;
     public static final float HALL_SPAWN_Y = 700f;
     public static final float HALL_ARCADE_X = HALL_SPAWN_X + 52f;

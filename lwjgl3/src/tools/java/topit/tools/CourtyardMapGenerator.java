@@ -1,24 +1,19 @@
 package topit.tools;
 
-import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Polygon;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.AffineTransform;
-import java.awt.geom.Ellipse2D;
-import java.awt.geom.Line2D;
+import java.awt.geom.Area;
 import java.awt.geom.Path2D;
-import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
-import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -28,648 +23,538 @@ import javax.imageio.ImageIO;
 public final class CourtyardMapGenerator {
     private static final int WIDTH = 3200;
     private static final int HEIGHT = 2700;
-    private static final int MASK_SCALE = 4;
-    private static final int SOURCE_X = 320;
-    private static final int FACADE_BOTTOM = 416;
-    private static final double PIXELS_PER_METER = 12.5;
-    private static final double VIEW_BEARING = Math.toRadians(153);
-    private static final double VIEW_RIGHT_OFFSET = 35;
-    private static final double VIEW_TOP_OFFSET = 151;
-    private static final double STREET_SHIFT_X = 350;
-    private static final double STREET_SHIFT_Y = 382;
-    private static final double STREET_X = 2030;
-    private static final double STREET_Y = 1130;
-    private static final double STREET_ANGLE = Math.atan(0.915);
-    private static final double ALONG_X = Math.cos(STREET_ANGLE);
-    private static final double ALONG_Y = -Math.sin(STREET_ANGLE);
-    private static final double ACROSS_X = Math.sin(STREET_ANGLE);
-    private static final double ACROSS_Y = Math.cos(STREET_ANGLE);
-    private static final int ROAD_WIDTH = 100;
-    private static final int CURB_WIDTH = 108;
-    private static final int SIDEWALK_WIDTH = 190;
-    private static final int LANE_ROAD_WIDTH = 72;
-    private static final int LANE_CURB_WIDTH = 80;
-    private static final int LANE_SIDEWALK_WIDTH = 136;
-    private static final int FLOOR_HEIGHT = 18;
-    private static final int[][] SOURCE_OBSTACLES = {
-        {0, 608, 1536, 416}, {502, 573, 496, 35}, {50, 363, 244, 281}, {1060, 480, 132, 190},
-        {1156, 279, 344, 95}, {1275, 154, 100, 394}, {1209, 203, 245, 77}
-    };
-    private static final Color ROAD = new Color(70, 71, 80);
-    private static final Color CURB = new Color(176, 176, 172);
-    private static final Color SIDEWALK = new Color(136, 134, 142);
-    private static final Color LAWN = new Color(82, 112, 66);
-    private static final Color PAVING_LINE = new Color(206, 206, 200);
-    private static final Color BOLLARD = new Color(48, 48, 56);
-    private static final Color WINDOW = new Color(56, 106, 158);
-    private static final Color WINDOW_LIGHT = new Color(116, 166, 206);
-    private static final Color FENCE = new Color(36, 42, 50);
-    private static final Color SHADOW = new Color(28, 26, 44, 96);
-    private static final Color BENCH = new Color(112, 78, 52);
-    private static final Font LABEL_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 15);
-    private static final Shop[] SHOPS = {
-        new Shop("Colorcoffee", new Color(120, 74, 46)),
-        new Shop("Cofix", new Color(226, 150, 16)),
-        new Shop("Кухня Фёдора", new Color(64, 128, 74)),
-        new Shop("Авито", new Color(0, 150, 210)),
-        new Shop("Копирка", new Color(86, 100, 128)),
-        new Shop("Ozon", new Color(0, 84, 220)),
-        new Shop("Топ Шаурма", new Color(184, 40, 30)),
-        new Shop("Mr. Kebab", new Color(196, 88, 20))
-    };
-
-    private final BufferedImage source;
+    private static final int CELL = 4;
+    private static final Path ART = Path.of("art/maps");
+    private static final Path MAPS = Path.of("assets/maps");
+    private static final double SLOPE = -0.55;
+    private static final int INTERCEPT = 2120;
+    private static final int GUK_X = 320;
+    private final BufferedImage ground = read("university-courtyard-source");
+    private final BufferedImage facades = read("mai-facades");
+    private final BufferedImage street = read("mai-street");
     private final BufferedImage map = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
-    private final BufferedImage mask = new BufferedImage(WIDTH / MASK_SCALE, HEIGHT / MASK_SCALE, BufferedImage.TYPE_INT_RGB);
-    private final Graphics2D canvas = map.createGraphics();
-    private final Graphics2D blocked = mask.createGraphics();
-    private final Random random = new Random(20261030);
-    private final List<Building> buildings = new ArrayList<>();
-    private final List<Line2D> fences = new ArrayList<>();
-    private final BufferedImage oak;
-    private final BufferedImage spruce;
+    private final BufferedImage mask = new BufferedImage(WIDTH / CELL, HEIGHT / CELL, BufferedImage.TYPE_INT_RGB);
+    private final Graphics2D g = map.createGraphics();
+    private final Graphics2D solid = mask.createGraphics();
+    private final Random random = new Random(20261217);
+    private final List<Prop> props = new ArrayList<>();
 
-    private CourtyardMapGenerator(BufferedImage source, List<String> layout) {
-        this.source = source;
-        oak = cutTree(38, 368, 270, 300);
-        spruce = cutTree(1055, 350, 140, 195);
-        blocked.setColor(Color.WHITE);
-        blocked.fillRect(0, 0, mask.getWidth(), mask.getHeight());
-        blocked.setColor(Color.BLACK);
-        blocked.scale(1.0 / MASK_SCALE, 1.0 / MASK_SCALE);
-        for (String line : layout) {
-            if (!line.trim().isEmpty()) buildings.add(Building.parse(line));
-        }
+    private record Prop(BufferedImage sprite, int x, int y, int w, int h, int base, int depth) {}
+
+    private CourtyardMapGenerator() throws IOException {
+        solid.setColor(Color.WHITE);
+        solid.fillRect(0, 0, WIDTH / CELL, HEIGHT / CELL);
+        solid.setColor(Color.BLACK);
+        solid.scale(1.0 / CELL, 1.0 / CELL);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
     }
 
     public static void main(String[] args) throws IOException {
-        BufferedImage source = ImageIO.read(new File("art/maps/university-courtyard-source.png"));
-        List<String> layout = Files.readAllLines(new File("art/maps/mai-courtyard-layout.txt").toPath(), StandardCharsets.UTF_8);
-        new CourtyardMapGenerator(source, layout).generate();
+        new CourtyardMapGenerator().generate();
+    }
+
+    private static BufferedImage read(String name) throws IOException {
+        return ImageIO.read(ART.resolve(name + ".png").toFile());
     }
 
     private void generate() throws IOException {
-        paintGround();
-        paintRoadsAndLawn();
-        paintPlaza();
-        paintBuildings();
-        paintFacadeSurroundings();
-        blockSourceObstacles();
-        paintSchoolFence();
-        paintTrees();
-        ImageIO.write(map, "png", new File("assets/maps/mai-courtyard.png"));
-        ImageIO.write(mask, "png", new File("assets/maps/mai-courtyard-walk.png"));
+        ground();
+        promenades();
+        gardens();
+        plaza();
+        roads();
+        buildings();
+        landscaping();
+        furniture();
+        props.sort(Comparator.comparingInt(Prop::y));
+        for (Prop prop : props) draw(prop);
+        g.dispose();
+        solid.dispose();
+        ImageIO.write(map, "png", MAPS.resolve("mai-courtyard.png").toFile());
+        ImageIO.write(mask, "png", MAPS.resolve("mai-courtyard-walk.png").toFile());
     }
 
-    private void paintGround() {
+    private void ground() {
         for (int y = 0; y < HEIGHT; y++) {
             for (int x = 0; x < WIDTH; x++) {
-                map.setRGB(x, y, source.getRGB(reflect(x, 330, 1040), reflect(y, 560, 1023)));
+                int sample = ground.getRGB(reflect(x - GUK_X, 335, 1030), reflect(y, 560, 1023));
+                int shade = ((sample >> 8) & 255) / 8 * 8 + 3;
+                map.setRGB(x, y, (shade + 1) << 16 | shade << 8 | (shade + 15));
             }
         }
-        canvas.drawImage(source, SOURCE_X, 0, null);
+        g.drawImage(ground, GUK_X, 0, null);
+        solid.fillRect(GUK_X, 0, 1536, 418);
+        solid.fillRect(820, 405, 500, 46);
+        solid.fillRect(838, 440, 24, 85);
+        solid.fillRect(1276, 440, 24, 85);
+        solid.fillRect(404, 491, 175, 161);
+        solid.fillRect(1400, 454, 85, 84);
+        solid.fill(polygon(1648,450,1680,607,1817,701,1817,748,1716,733,1750,819,1701,815,
+            1701,872,1595,872,1595,816,1546,819,1578,733,1475,748,1475,701,1616,607));
     }
 
     private static int reflect(int value, int low, int high) {
         int span = high - low;
         int offset = Math.floorMod(value - low, 2 * span);
-        return low + (offset <= span ? offset : 2 * span - offset);
+        return low + Math.min(offset, 2 * span - offset);
     }
 
-    private void paintRoadsAndLawn() {
-        fillTextured(sideOfStreet(), LAWN, 12);
-        fillTextured(new Rectangle(292, 1100, 180, 1600), LAWN, 12);
-        fillTextured(new Rectangle(1890, 0, 800, 300), LAWN, 12);
-        Line2D street = new Line2D.Double(onStreet(-3200, 0), onStreet(3200, 0));
-        Point2D lane = laneStart();
-        Line2D laneLine = new Line2D.Double(lane, new Point2D.Double(lane.getX() + 2200, lane.getY() + 2430));
-        fillTextured(stroke(laneLine, LANE_SIDEWALK_WIDTH), SIDEWALK, 8);
-        fillTextured(stroke(street, SIDEWALK_WIDTH), SIDEWALK, 8);
-        fillTextured(stroke(laneLine, LANE_CURB_WIDTH), CURB, 4);
-        fillTextured(stroke(laneLine, LANE_ROAD_WIDTH), ROAD, 6);
-        fillTextured(stroke(street, CURB_WIDTH), CURB, 4);
-        fillTextured(stroke(street, ROAD_WIDTH), ROAD, 6);
-        paintCrosswalk(-420);
-        paintCrosswalk(760);
+    private static Polygon polygon(int... coords) {
+        Polygon shape = new Polygon();
+        for (int i = 0; i < coords.length; i += 2) shape.addPoint(coords[i], coords[i + 1]);
+        return shape;
     }
 
-    private Point2D laneStart() {
-        return toCanvas(2.9, -42.3, true);
+    private void outline(Shape shape, int rgb, int width) {
+        g.setStroke(new BasicStroke(width, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
+        g.setColor(new Color(rgb));
+        g.draw(shape);
     }
 
-    private Shape sideOfStreet() {
-        Path2D side = new Path2D.Double();
-        Point2D start = onStreet(-3200, SIDEWALK_WIDTH / 2.0);
-        Point2D end = onStreet(3200, SIDEWALK_WIDTH / 2.0);
-        side.moveTo(start.getX(), start.getY());
-        side.lineTo(end.getX(), end.getY());
-        side.lineTo(WIDTH + 2000, HEIGHT + 2000);
-        side.lineTo(-2000, HEIGHT + 2000);
-        side.closePath();
-        return side;
-    }
-
-    private void paintCrosswalk(double along) {
-        canvas.setColor(new Color(226, 226, 220));
-        for (int stripe = -3; stripe <= 3; stripe++) {
-            double across = stripe * 14;
-            Point2D from = onStreet(along - 34, across);
-            Point2D to = onStreet(along + 34, across);
-            canvas.fill(stroke(new Line2D.Double(from, to), 7));
+    private void texture(Shape shape, int rgb, int density, int variation) {
+        Rectangle r = shape.getBounds().intersection(new Rectangle(0, 0, WIDTH, HEIGHT));
+        g.setClip(shape);
+        g.setColor(new Color(rgb));
+        g.fill(shape);
+        for (int i = 0; i < r.width * r.height / density; i++) {
+            int x = r.x + random.nextInt(r.width);
+            int y = r.y + random.nextInt(r.height);
+            int shift = (random.nextInt(7) - 3) * variation / 3;
+            g.setColor(new Color(rgb + shift * 0x010101));
+            g.fillRect(x, y, 3 + random.nextInt(9), 2 + random.nextInt(4));
         }
+        g.setClip(null);
     }
 
-    private void paintPlaza() {
-        Shape plaza = plazaOutline();
-        canvas.setClip(plaza);
-        canvas.setColor(PAVING_LINE);
-        for (int line = 0; line < 14; line++) paintPavingLine(line);
-        canvas.setClip(null);
-        for (int bench = 0; bench < 6; bench++) {
-            paintBench(onStreet(-1250 + bench * 170, -300 - bench * 40));
+    private void garden(int... points) {
+        Polygon bed = polygon(points);
+        outline(bed, 0x474e59, 18);
+        outline(bed, 0xc0bdb2, 12);
+        texture(bed, 0x608449, 62, 18);
+        g.setClip(bed);
+        Rectangle b = bed.getBounds();
+        for (int i = 0; i < b.width * b.height / 160; i++) {
+            int x = b.x + random.nextInt(b.width);
+            int y = b.y + random.nextInt(b.height);
+            g.setColor(new Color(random.nextBoolean() ? 0x85a84d : 0x406c3e));
+            g.fillRect(x, y, 5, 2);
+            g.fillRect(x + 1, y - 2, 2, 3);
+            g.fillRect(x + 6, y - 3, 2, 4);
         }
+        g.setClip(null);
+        outline(bed, 0x495945, 3);
     }
 
-    private Shape plazaOutline() {
-        Path2D plaza = new Path2D.Double();
-        double edge = -SIDEWALK_WIDTH / 2.0 - 40;
-        Point2D right = onStreet(alongAtY(930, edge), edge);
-        Point2D bottom = onStreet(alongAtX(490, edge), edge);
-        plaza.moveTo(490, 930);
-        plaza.lineTo(right.getX(), right.getY());
-        plaza.lineTo(bottom.getX(), bottom.getY());
-        plaza.closePath();
-        return plaza;
+    private void promenades() {
+        paving(polygon(0,527,472,543,506,717,312,1666,0,1666));
+        paving(polygon(700,2104,1136,1855,1640,1723,1760,1968,942,2440));
+        paving(polygon(1860,1410,2240,1170,3190,1840,2720,2134));
+        paving(polygon(2770,1192,3200,930,3200,1350,2910,1530,2710,1374));
+        paving(polygon(2030,853,2030,722,2280,580,2280,-20,2390,-20,2390,665));
     }
 
-    private void paintPavingLine(int index) {
-        double across = -190 - index * 96;
-        double along = -1900 + random.nextInt(320);
-        Path2D path = new Path2D.Double();
-        Point2D start = onStreet(along, across);
-        path.moveTo(start.getX(), start.getY());
-        for (int bend = 0; bend < 3; bend++) {
-            along += 240 + random.nextInt(260);
-            Point2D straight = onStreet(along, across);
-            path.lineTo(straight.getX(), straight.getY());
-            along += 48;
-            across += bend % 2 == 0 ? 48 : -48;
-            Point2D turned = onStreet(along, across);
-            path.lineTo(turned.getX(), turned.getY());
-        }
-        canvas.setColor(PAVING_LINE);
-        canvas.setStroke(new BasicStroke(6, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
-        canvas.draw(path);
-        canvas.setColor(BOLLARD);
-        canvas.fill(new Ellipse2D.Double(start.getX() - 8, start.getY() - 8, 16, 16));
-    }
-
-    private void paintBench(Point2D center) {
-        Shape bench = AffineTransform.getRotateInstance(-STREET_ANGLE, center.getX(), center.getY())
-            .createTransformedShape(new Rectangle((int) center.getX() - 48, (int) center.getY() - 10, 96, 20));
-        canvas.setColor(BENCH);
-        canvas.fill(bench);
-        blocked.fill(bench);
-    }
-
-    private void paintBuildings() {
-        for (Building building : buildings) paintBuilding(building);
-        paintShops(find("house7"));
-        Building culture = find("dkit");
-        label("ДК МАИ", 110, 1250, new Color(40, 70, 130));
-        blocked.fill(culture.roof);
-        Building school = find("school");
-        label("ШКОЛА", school.roof.getBounds().x + 40, school.roof.getBounds().y + 30, new Color(150, 96, 30));
-    }
-
-    private Building find(String name) {
-        for (Building building : buildings) {
-            if (building.name.equals(name)) return building;
-        }
-        throw new IllegalStateException("Missing building: " + name);
-    }
-
-    private void paintBuilding(Building building) {
-        List<Wall> walls = building.visibleWalls();
-        walls.sort(Comparator.comparingDouble(Wall::lowestY));
-        for (Wall wall : walls) {
-            paintWall(building, wall);
-            blocked.fill(wall.outline(building.wallHeight()));
-        }
-        fillTextured(building.roof, building.roofColor(), 7);
-        canvas.setClip(building.roof);
-        canvas.setStroke(new BasicStroke(10));
-        canvas.setColor(building.roofColor().darker());
-        canvas.draw(building.roof);
-        canvas.setClip(null);
-        paintRoofVents(building);
-        blocked.fill(building.roof);
-    }
-
-    private void paintWall(Building building, Wall wall) {
-        int height = building.wallHeight();
-        canvas.setColor(wall.shade(building.wallColor()));
-        canvas.fill(wall.outline(height));
-        double length = wall.length();
-        for (int floor = 0; floor < building.floors; floor++) {
-            int top = 6 + floor * FLOOR_HEIGHT;
-            for (double along = 10; along + 18 < length; along += 32) {
-                canvas.setColor(random.nextInt(5) == 0 ? WINDOW_LIGHT : WINDOW);
-                canvas.fill(wall.windowOutline(along, top));
+    private void paving(Polygon path) {
+        Rectangle bounds = path.getBounds();
+        g.setClip(path);
+        for (int y = bounds.y; y < bounds.y + bounds.height; y += 14) {
+            int offset = (y / 14) % 2 * 14;
+            for (int x = bounds.x - offset; x < bounds.x + bounds.width; x += 28) {
+                int tone = 146 + random.nextInt(4) * 3;
+                g.setColor(new Color(tone, tone-2, tone+2));
+                g.fillRect(x, y, 27, 13);
+                g.setColor(new Color(tone+11, tone+9, tone+14));
+                g.fillRect(x, y, 27, 1);
             }
         }
+        g.setClip(null);
+        outline(path, 0xb8b6b6, 6);
     }
 
-    private void paintRoofVents(Building building) {
-        Rectangle bounds = building.roof.getBounds();
-        for (int attempt = 0; attempt < bounds.width * bounds.height / 14000; attempt++) {
-            int x = bounds.x + random.nextInt(Math.max(1, bounds.width));
-            int y = bounds.y + random.nextInt(Math.max(1, bounds.height));
-            if (!building.roof.contains(x, y, 26, 20)) continue;
-            canvas.setColor(new Color(164, 166, 170));
-            canvas.fillRect(x, y, 22, 14);
-            canvas.setColor(new Color(92, 94, 100));
-            canvas.fillRect(x, y + 14, 22, 6);
+    private void gardens() {
+        garden(-20,-20,305,-20,305,300,-20,300);
+        garden(1875,-20,2260,-20,2260,396,1875,396);
+        garden(1875,502,2260,502,2260,696,1920,884,1875,884);
+        garden(2400,-20,3220,-20,3220,170,2840,384,2400,384);
+        garden(2400,507,2620,507,2400,622);
+        garden(-20,1714,259,1714,-20,1873);
+        garden(2435,1000,2610,908,2655,1070,2570,1130);
+        garden(2965,721,3220,584,3220,900);
+        garden(40,2290,620,1970,625,2190,215,2440,10,2440);
+        garden(1780,1773,2610,2412,2340,2412,1780,1984);
+        garden(1260,2408,1690,2162,2010,2408);
+        garden(2890,2120,3230,1910,3230,2420);
+        garden(-20,2560,600,2560,600,2720,-20,2720);
+        garden(740,2510,1460,2510,1460,2720,740,2720);
+        garden(1700,2530,2890,2530,3100,2720,1700,2720);
+    }
+
+    private void plaza() {
+        for (int i = 0; i < 9; i++) {
+            int x = 482 + i * 95;
+            int y = 1568 - i * 42;
+            int stop = 895 + Math.abs(4-i) * 20;
+            Path2D line = new Path2D.Double();
+            line.moveTo(x, y);
+            line.lineTo(x + 132, y - 198);
+            line.lineTo(x + 132, y - 245);
+            line.lineTo(x + 132 + (y - 245 - stop) * 0.64, stop);
+            outline(line, 0x666776, 9);
+            outline(line, 0xc3c0b7, 6);
+            g.setColor(new Color(0x434754));
+            g.fillOval(x - 9, y - 5, 18, 13);
+            g.setColor(new Color(0xe2dcc5));
+            g.fillOval(x - 7, y - 7, 14, 10);
         }
     }
 
-    private void paintShops(Building house) {
-        Wall front = house.plazaFacingWall();
-        double step = front.length() / SHOPS.length;
-        for (int index = 0; index < SHOPS.length; index++) {
-            Shop shop = SHOPS[index];
-            Shape awning = front.awningOutline(index * step + 3, step - 6, 20);
-            canvas.setColor(shop.color);
-            canvas.fill(awning);
-            canvas.setColor(Color.WHITE);
-            canvas.fill(front.awningOutline(index * step + step / 2 - 4, 8, 20));
-            blocked.fill(awning);
-            Point2D anchor = front.pointAt(index * step + step / 2);
-            label(shop.name, (int) anchor.getX() + 10, (int) anchor.getY() - 4, shop.color);
+    private void roads() {
+        Path2D avenue = new Path2D.Double();
+        avenue.moveTo(-100, INTERCEPT - 100 * SLOPE);
+        avenue.lineTo(3400, INTERCEPT + 3400 * SLOPE);
+        Path2D lane = new Path2D.Double();
+        lane.moveTo(1460,1317);
+        lane.lineTo(3300,2752);
+        for (int width : new int[] {254,244,151,145,134,126}) {
+            int color = switch (width) {
+                case 254 -> 0x575b6a;
+                case 244 -> 0xa39fa1;
+                case 151 -> 0x464a56;
+                case 145 -> 0xdedbd1;
+                case 134 -> 0x333b48;
+                default -> 0x4b505f;
+            };
+            outline(lane, color, width - 24);
+            outline(avenue, color, width);
+        }
+        g.setColor(new Color(0xa2a3a4));
+        g.setStroke(new BasicStroke(3, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 0, new float[]{40,42}, 0));
+        g.draw(avenue);
+        g.draw(lane);
+        AffineTransform saved = g.getTransform();
+        g.translate(0, INTERCEPT);
+        g.rotate(Math.atan(SLOPE));
+        for (int x = -1200; x < 4000; x += 32) {
+            g.setColor(new Color(0x817e85));
+            g.fillRect(x, -122, 2, 47);
+            if (x < 1500 || x > 1825) g.fillRect(x, 76, 2, 46);
+        }
+        for (int x : new int[]{600,1412,2620}) {
+            g.setColor(new Color(0xeae7d9));
+            for (int y = -55; y < 60; y += 17) g.fillRect(x - 47, y, 94, 9);
+            g.setColor(new Color(0xe0ae50));
+            for (int y : new int[]{-92,78}) g.fillRect(x - 47, y, 94, 14);
+        }
+        g.setTransform(saved);
+        g.setColor(new Color(0xeae7d9));
+        g.translate(1460, 1317);
+        g.rotate(Math.atan(0.78));
+        for (int y = -44; y <= 44; y += 16) g.fillRect(293, y, 90, 8);
+        g.setTransform(saved);
+    }
+    private static BufferedImage sprite(BufferedImage sheet, int left, int top, int right, int bottom) {
+        BufferedImage result = new BufferedImage(right - left, bottom - top, BufferedImage.TYPE_INT_ARGB);
+        for (int y = top; y < bottom; y++) {
+            for (int x = left; x < right; x++) {
+                int rgb = sheet.getRGB(x, y);
+                int r = rgb >> 16 & 255;
+                int g = rgb >> 8 & 255;
+                int b = rgb & 255;
+                if (Math.min(r, b) > g + 64 && r > 140) continue;
+                if (Math.min(r, b) > g + 32 && r > g * 1.5) rgb = 0xff28273b;
+                result.setRGB(x - left, y - top, rgb);
+            }
+        }
+        return result;
+    }
+
+    private BufferedImage cafeBlock() {
+        BufferedImage house = new BufferedImage(1218, 456, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D wall = house.createGraphics();
+        wall.drawImage(sprite(facades, 18, 36, 1236, 237), 0, 0, null);
+        wall.drawImage(sprite(facades, 18, 169, 1236, 424), 0, 201, null);
+        wall.dispose();
+        return house;
+    }
+
+    private record Edge(int x, int y, int endX, int endY) {
+        int dx() { return endX - x; }
+        int dy() { return endY - y; }
+        int length() { return (int) Math.hypot(dx(), dy()); }
+        int depth() { return y + endY; }
+
+        Polygon face(int rise, int lean) {
+            return polygon(x, y, endX, endY, endX + lean, endY - rise, x + lean, y - rise);
         }
     }
 
-    private void label(String text, int x, int y, Color background) {
-        canvas.setFont(LABEL_FONT);
-        FontMetrics metrics = canvas.getFontMetrics();
-        int width = metrics.stringWidth(text) + 12;
-        int height = metrics.getHeight() + 2;
-        canvas.setColor(new Color(18, 20, 28));
-        canvas.fillRect(x - 2, y - 2, width + 4, height + 4);
-        canvas.setColor(background);
-        canvas.fillRect(x, y, width, height);
-        canvas.setColor(Color.WHITE);
-        canvas.drawString(text, x + 6, y + metrics.getAscent() + 1);
-    }
+    private record Building(String name, int rise, int lean, Polygon footprint) {
+        static Building parse(String line) {
+            String[] fields = line.split(" +");
+            Polygon plan = new Polygon();
+            for (int i = 3; i < fields.length; i++) {
+                String[] xy = fields[i].split(",");
+                plan.addPoint(Integer.parseInt(xy[0]), Integer.parseInt(xy[1]));
+            }
+            return new Building(fields[0], Integer.parseInt(fields[1]), Integer.parseInt(fields[2]), plan);
+        }
 
-    private void paintFacadeSurroundings() {
-        Rectangle roof = new Rectangle(0, 0, SOURCE_X + 14, FACADE_BOTTOM + 60);
-        fillTextured(roof, find("dkit").roofColor(), 7);
-        blocked.fill(roof);
-        blocked.fillRect(0, 0, SOURCE_X + 1536, FACADE_BOTTOM);
-    }
-
-    private void blockSourceObstacles() {
-        int sourceHeight = source.getHeight();
-        for (int[] obstacle : SOURCE_OBSTACLES) {
-            int top = sourceHeight - obstacle[1] - obstacle[3];
-            blocked.fillRect(obstacle[0] + SOURCE_X, top, obstacle[2], obstacle[3]);
+        List<Edge> visibleEdges() {
+            List<Edge> edges = new ArrayList<>();
+            for (int i = 0; i < footprint.npoints; i++) {
+                int j = (i + 1) % footprint.npoints;
+                Edge edge = new Edge(footprint.xpoints[i], footprint.ypoints[i], footprint.xpoints[j], footprint.ypoints[j]);
+                if (edge.dx() * rise + edge.dy() * lean < 0) edges.add(edge);
+            }
+            edges.sort(Comparator.comparingInt(Edge::depth));
+            return edges;
         }
     }
 
-    private void paintSchoolFence() {
-        Rectangle school = find("school").hull();
-        double[] along = {Double.MAX_VALUE, -Double.MAX_VALUE};
-        double[] across = {Double.MAX_VALUE, -Double.MAX_VALUE};
-        for (int corner = 0; corner < 4; corner++) {
-            double x = school.getX() + (corner % 2) * school.getWidth();
-            double y = school.getY() + (corner / 2) * school.getHeight();
-            double a = alongOf(x, y);
-            double b = acrossOf(x, y);
-            along[0] = Math.min(along[0], a);
-            along[1] = Math.max(along[1], a);
-            across[0] = Math.min(across[0], b);
-            across[1] = Math.max(across[1], b);
+    private void buildings() throws IOException {
+        for (String line : Files.readAllLines(ART.resolve("mai-courtyard-layout.txt"))) {
+            if (line.isBlank()) continue;
+            Building building = Building.parse(line);
+            Polygon roof = new Polygon(building.footprint.xpoints, building.footprint.ypoints, building.footprint.npoints);
+            roof.translate(building.lean, -building.rise);
+            List<Edge> edges = building.visibleEdges();
+            Area volume = new Area(roof);
+            for (Edge edge : edges) volume.add(new Area(edge.face(building.rise, building.lean)));
+            solid.fill(volume);
+            g.setColor(new Color(24, 31, 51, 82));
+            g.fill(AffineTransform.getTranslateInstance(43, 36).createTransformedShape(volume));
+            g.setColor(new Color(23, 30, 48, 62));
+            g.fill(AffineTransform.getTranslateInstance(12, 9).createTransformedShape(volume));
+            g.setColor(new Color(0x293347));
+            g.fill(volume);
+            for (Edge edge : edges) wall(building, edge);
+            roof(roof, building.name);
+            if (building.name.equals("dkit")) palaceStairs(building);
         }
-        double near = Math.max(SIDEWALK_WIDTH / 2.0 + 60, across[0] - 90);
-        Point2D[] corners = {
-            onStreet(along[0] - 110, near), onStreet(along[1] + 110, near),
-            onStreet(along[1] + 110, across[1] + 500), onStreet(along[0] - 110, across[1] + 500)
+    }
+
+    private void wall(Building building, Edge edge) {
+        Polygon face = edge.face(building.rise, building.lean);
+        boolean entrance = building.name.equals("house7") && edge.x == building.footprint.getBounds().getMaxX();
+        BufferedImage panel = switch (building.name) {
+            case "school" -> street.getSubimage(36, 149, 1182, 309);
+            case "dkit" -> facades.getSubimage(28, 925, 1196, 276);
+            case "house5" -> facades.getSubimage(30, 528, 1192, 248);
+            case "house7" -> cafeBlock().getSubimage(entrance ? 877 : 18, 68, entrance ? 326 : 981, 384);
+            default -> throw new IllegalArgumentException(building.name);
         };
-        for (int side = 0; side < corners.length; side++) {
-            paintFenceLine(corners[side], corners[(side + 1) % corners.length]);
+        int h = building.rise;
+        int span = edge.length();
+        int crop = Math.min(panel.getWidth(), (int) (span * 1.22));
+        if (entrance || building.name.equals("dkit") && span > 800) crop = panel.getWidth();
+        g.setClip(face);
+        AffineTransform saved = g.getTransform();
+        g.transform(new AffineTransform(-edge.dx() / (double) span, -edge.dy() / (double) span,
+            -building.lean / (double) h, 1, edge.endX + building.lean, edge.endY - h));
+        g.drawImage(panel, 0, 0, span, h, 0, 0, crop, panel.getHeight(), null);
+        g.setColor(new Color(20, 34, 64, 82));
+        g.fillRect(0, 0, span, 12);
+        g.fillRect(0, h - 10, span, 10);
+        if (entrance) steps(span * 212 / 326, h);
+        g.setTransform(saved);
+        g.setClip(null);
+        if (edge.dy() < 0) {
+            g.setColor(new Color(24, 39, 78, 55));
+            g.fill(face);
+        }
+        outline(face, 0x263044, 2);
+    }
+
+    private void palaceStairs(Building palace) {
+        Polygon plan = palace.footprint;
+        int dx = plan.xpoints[2] - plan.xpoints[1];
+        int dy = plan.ypoints[2] - plan.ypoints[1];
+        int midX = plan.xpoints[1] + dx / 2;
+        int midY = plan.ypoints[1] + dy / 2;
+        AffineTransform saved = g.getTransform();
+        g.transform(new AffineTransform(1, 0.03, (double) dx / dy, 1, midX, midY));
+        g.setColor(new Color(29, 34, 52, 94));
+        g.fillRect(0, -117, 78, 257);
+        for (int i = 0; i < 6; i++) {
+            int width = 64 - 8 * i;
+            int half = 127 - 3 * i;
+            g.setColor(new Color(0x465269));
+            g.fillRect(0, -half, width, half * 2);
+            g.setColor(new Color(0xc3c2bd));
+            g.fillRect(0, -half+2, width-3, half*2-4);
+            g.setColor(new Color(0xf6efda));
+            g.fillRect(width-4, -half+2, 1, half*2-4);
+        }
+        for (int y : new int[]{-124, -42, 42, 124}) {
+            g.setColor(new Color(0x283449));
+            g.fillRect(-2, y-3, 70, 7);
+            g.setColor(new Color(0xe4e7e9));
+            g.fillRect(-2, y-2, 68, 3);
+        }
+        g.setTransform(saved);
+    }
+
+    private void steps(int center, int h) {
+        g.setClip(null);
+        for (int i = 0; i < 4; i++) {
+            int w = 98 + 6 * i;
+            int y = h - 9 + 6 * i;
+            g.setColor(new Color(0x474655));
+            g.fillRect(center - w / 2, y, w, 7);
+            g.setColor(new Color(0xd9c4a8));
+            g.fillRect(center - w / 2 + 2, y, w - 4, 4);
         }
     }
 
-    private void paintFenceLine(Point2D from, Point2D to) {
-        Line2D line = new Line2D.Double(from, to);
-        fences.add(line);
-        canvas.setColor(FENCE);
-        canvas.fill(stroke(line, 4));
-        blocked.fill(stroke(line, 12));
-        double length = from.distance(to);
-        for (double distance = 0; distance < length; distance += 34) {
-            double x = from.getX() + (to.getX() - from.getX()) * distance / length;
-            double y = from.getY() + (to.getY() - from.getY()) * distance / length;
-            canvas.fillRect((int) x - 2, (int) y - 12, 4, 14);
-        }
-    }
-
-    private void paintTrees() {
-        List<Tree> trees = new ArrayList<>();
-        for (int row = 0; row < 5; row++) trees.add(new Tree(392, 1240 + row * 320, row % 2 == 0 ? oak : spruce));
-        trees.add(new Tree(2010, 240, oak));
-        trees.add(new Tree(2270, 190, spruce));
-        trees.add(new Tree(2530, 250, oak));
-        for (double along = -1400; along < 1500; along += 300) {
-            addTree(trees, onStreet(along, SIDEWALK_WIDTH / 2.0 + 90), along % 600 == 0 ? spruce : oak);
-        }
-        for (int attempt = 0; attempt < 170; attempt++) {
-            addTree(trees, new Point2D.Double(random.nextInt(WIDTH), random.nextInt(HEIGHT)), random.nextBoolean() ? oak : spruce);
-        }
-        trees.sort(Comparator.comparingInt(tree -> tree.y));
-        for (Tree tree : trees) paintTree(tree);
-    }
-
-    private void addTree(List<Tree> trees, Point2D place, BufferedImage sprite) {
-        int x = (int) place.getX();
-        int y = (int) place.getY();
-        Rectangle area = new Rectangle(x - sprite.getWidth() / 2 - 20, y - sprite.getHeight(), sprite.getWidth() + 40, sprite.getHeight() + 20);
-        double across = acrossOf(x, y);
-        if (across < SIDEWALK_WIDTH / 2.0 + 50) return;
-        if (nearLane(x, y) || !new Rectangle(0, 0, WIDTH, HEIGHT).contains(area)) return;
-        for (Building building : buildings) {
-            if (area.intersects(building.hull())) return;
-        }
-        for (Line2D fence : fences) {
-            if (fence.ptSegDist(x, y) < 170) return;
-        }
-        for (Tree tree : trees) {
-            if (Math.hypot(tree.x - x, tree.y - y) < 200) return;
-        }
-        trees.add(new Tree(x, y, sprite));
-    }
-
-    private boolean nearLane(int x, int y) {
-        Point2D lane = laneStart();
-        return new Line2D.Double(lane, new Point2D.Double(lane.getX() + 2200, lane.getY() + 2430)).ptSegDist(x, y) < 220;
-    }
-
-    private void paintTree(Tree tree) {
-        int width = tree.sprite.getWidth();
-        int height = tree.sprite.getHeight();
-        canvas.setColor(SHADOW);
-        canvas.fill(new Ellipse2D.Double(tree.x - width * 0.45, tree.y - 32, width * 0.95, 58));
-        canvas.drawImage(tree.sprite, tree.x - width / 2, tree.y - height, null);
-        blocked.fillRect(tree.x - width / 3, tree.y - height * 2 / 3, width * 2 / 3, height * 2 / 3);
-    }
-
-    private BufferedImage cutTree(int x, int y, int width, int height) {
-        BufferedImage sprite = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        for (int row = 0; row < height; row++) {
-            for (int column = 0; column < width; column++) {
-                int rgb = source.getRGB(x + column, y + row);
-                if (isTreePixel(rgb, y + row)) sprite.setRGB(column, row, 0xFF000000 | rgb);
+    private void roof(Polygon shape, String name) {
+        Rectangle r = shape.getBounds();
+        boolean palace = name.equals("dkit");
+        texture(shape, palace ? 0x68748a : 0x606b80, 120, 6);
+        g.setClip(shape);
+        double slope = palace ? 0.029 : name.equals("house7") ? -0.571 : 0.77;
+        double cross = palace ? -4.33 : name.equals("house7") ? 0.815 : -0.608;
+        roofLines(r, slope, 37, 0x414f68, 0x788398);
+        roofLines(r, cross, 64, 0x4c586f, 0x707c91);
+        outline(shape, 0x354158, 28);
+        outline(shape, 0xb9c0c6, 18);
+        outline(shape, 0xe9e6d9, 8);
+        for (int y = r.y + 44; y < r.getMaxY(); y += 84) {
+            if (palace) {
+                int x = (int) (r.getMaxX() - (y-r.y) / 4.33) - 119;
+                if (y > r.y + 90 && y < r.getMaxY() - 70 && (y - r.y) / 84 % 4 != 0) skylight(x, y);
+                continue;
+            }
+            int offset = ((y - r.y) / 84 % 2) * 62;
+            for (int x = r.x + 37 + offset; x < r.getMaxX(); x += 155) {
+                if (!shape.contains(x-39, y-27, 80, 56) || (x + y) % 3 == 0) continue;
+                vent(x, y, slope);
             }
         }
-        return sprite;
+        g.setClip(null);
+        outline(shape, 0x29354a, 2);
     }
 
-    private static boolean isTreePixel(int rgb, int y) {
-        int red = rgb >> 16 & 0xFF;
-        int green = rgb >> 8 & 0xFF;
-        int blue = rgb & 0xFF;
-        boolean leaf = green >= red && green > blue + 12;
-        boolean bark = red > green && green > blue && red - blue > 40 && red < 150;
-        boolean outline = Math.max(red, Math.max(green, blue)) < 44 && y > FACADE_BOTTOM + 6;
-        return leaf || bark || outline;
-    }
-
-    private void fillTextured(Shape shape, Color base, int variation) {
-        canvas.setClip(shape);
-        canvas.setColor(base);
-        canvas.fill(shape);
-        Rectangle bounds = shape.getBounds().intersection(new Rectangle(0, 0, WIDTH, HEIGHT));
-        int speckles = bounds.width * bounds.height / 500;
-        for (int speckle = 0; speckle < speckles; speckle++) {
-            int shift = random.nextInt(2 * variation + 1) - variation;
-            canvas.setColor(tint(base, shift));
-            int x = bounds.x + random.nextInt(Math.max(1, bounds.width)) / 6 * 6;
-            int y = bounds.y + random.nextInt(Math.max(1, bounds.height)) / 6 * 6;
-            canvas.fillRect(x, y, 6 + 6 * random.nextInt(3), 6);
-        }
-        canvas.setClip(null);
-    }
-
-    private static Color tint(Color color, int shift) {
-        return new Color(clamp(color.getRed() + shift), clamp(color.getGreen() + shift), clamp(color.getBlue() + shift));
-    }
-
-    private static int clamp(int value) {
-        return Math.max(0, Math.min(255, value));
-    }
-
-    private static Shape stroke(Line2D line, float width) {
-        return new BasicStroke(width, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER).createStrokedShape(line);
-    }
-
-    private static Point2D onStreet(double along, double across) {
-        return new Point2D.Double(
-            STREET_X + ALONG_X * along + ACROSS_X * across,
-            STREET_Y + ALONG_Y * along + ACROSS_Y * across);
-    }
-
-    private static double alongOf(double x, double y) {
-        return (x - STREET_X) * ALONG_X + (y - STREET_Y) * ALONG_Y;
-    }
-
-    private static double acrossOf(double x, double y) {
-        return (x - STREET_X) * ACROSS_X + (y - STREET_Y) * ACROSS_Y;
-    }
-
-    private static double alongAtY(double y, double across) {
-        return (y - STREET_Y - ACROSS_Y * across) / ALONG_Y;
-    }
-
-    private static double alongAtX(double x, double across) {
-        return (x - STREET_X - ACROSS_X * across) / ALONG_X;
-    }
-
-    private static Point2D toCanvas(double east, double north, boolean beyondStreet) {
-        double up = east * Math.sin(VIEW_BEARING) + north * Math.cos(VIEW_BEARING);
-        double right = east * Math.cos(VIEW_BEARING) - north * Math.sin(VIEW_BEARING);
-        double x = SOURCE_X + (right + VIEW_RIGHT_OFFSET) * PIXELS_PER_METER;
-        double y = (VIEW_TOP_OFFSET - up) * PIXELS_PER_METER;
-        return beyondStreet ? new Point2D.Double(x + STREET_SHIFT_X, y + STREET_SHIFT_Y) : new Point2D.Double(x, y);
-    }
-
-    private static final class Shop {
-        private final String name;
-        private final Color color;
-
-        private Shop(String name, Color color) {
-            this.name = name;
-            this.color = color;
+    private void roofLines(Rectangle r, double slope, int spacing, int dark, int light) {
+        int dy = (int) Math.round(r.width * slope);
+        int step = (int) (spacing * Math.hypot(1, slope));
+        g.setStroke(new BasicStroke(1));
+        for (int y = r.y - Math.max(dy, 0); y < r.getMaxY() - Math.min(dy, 0); y += step) {
+            g.setColor(new Color(dark));
+            g.drawLine(r.x, y, r.x + r.width, y + dy);
+            g.setColor(new Color(light));
+            g.drawLine(r.x, y+1, r.x + r.width, y + dy + 1);
         }
     }
 
-    private static final class Tree {
-        private final int x;
-        private final int y;
-        private final BufferedImage sprite;
-
-        private Tree(int x, int y, BufferedImage sprite) {
-            this.x = x;
-            this.y = y;
-            this.sprite = sprite;
-        }
+    private void skylight(int x, int y) {
+        g.setColor(new Color(0x3d485c));
+        g.fillRect(x+5, y+7, 74, 30);
+        g.drawImage(sprite(facades, 269, 843, 370, 883), x, y, 75, 30, null);
     }
 
-    private static final class Wall {
-        private final Point2D from;
-        private final Point2D to;
-        private final double normalX;
-        private final double normalY;
-
-        private Wall(Point2D from, Point2D to, double normalX, double normalY) {
-            this.from = from;
-            this.to = to;
-            this.normalX = normalX;
-            this.normalY = normalY;
-        }
-
-        private double length() { return from.distance(to); }
-        private double lowestY() { return Math.max(from.getY(), to.getY()); }
-
-        private Point2D pointAt(double distance) {
-            double share = distance / length();
-            return new Point2D.Double(
-                from.getX() + (to.getX() - from.getX()) * share,
-                from.getY() + (to.getY() - from.getY()) * share);
-        }
-
-        private Shape outline(int height) {
-            return quad(from, to, 0, height);
-        }
-
-        private Shape windowOutline(double along, int top) {
-            return quad(pointAt(along), pointAt(along + 18), top, top + 11);
-        }
-
-        private Shape awningOutline(double along, double width, double depth) {
-            Point2D start = pointAt(along);
-            Point2D end = pointAt(along + width);
-            Path2D awning = new Path2D.Double();
-            awning.moveTo(start.getX(), start.getY());
-            awning.lineTo(end.getX(), end.getY());
-            awning.lineTo(end.getX() + normalX * depth, end.getY() + normalY * depth);
-            awning.lineTo(start.getX() + normalX * depth, start.getY() + normalY * depth);
-            awning.closePath();
-            return awning;
-        }
-
-        private Color shade(Color color) {
-            return tint(color, (int) (normalX * 22));
-        }
-
-        private static Shape quad(Point2D first, Point2D second, int top, int bottom) {
-            Path2D shape = new Path2D.Double();
-            shape.moveTo(first.getX(), first.getY() + top);
-            shape.lineTo(second.getX(), second.getY() + top);
-            shape.lineTo(second.getX(), second.getY() + bottom);
-            shape.lineTo(first.getX(), first.getY() + bottom);
-            shape.closePath();
-            return shape;
-        }
+    private void vent(int x, int y, double slope) {
+        AffineTransform saved = g.getTransform();
+        g.translate(x, y);
+        if (slope > 0) g.scale(-1, 1);
+        g.setColor(new Color(0x434d63));
+        g.fillPolygon(polygon(-10,6,13,-8,37,4,36,14,12,24));
+        Polygon side = polygon(3,-2,23,-14,23,5,3,17);
+        Polygon front = polygon(-11,-13,3,-2,3,17,-11,6);
+        Polygon top = polygon(-11,-13,10,-25,23,-14,3,-2);
+        g.setColor(new Color(0x566178));
+        g.fill(side);
+        g.setColor(new Color(0x939eaf));
+        g.fill(front);
+        g.setColor(new Color(0xd0d5d9));
+        g.fill(top);
+        outline(front, 0x29354a, 2);
+        outline(side, 0x29354a, 2);
+        outline(top, 0x29354a, 2);
+        g.setColor(new Color(0x202c44));
+        for (int i = 0; i < 3; i++) g.drawLine(7, 1+i*4, 20, -7+i*4);
+        g.setTransform(saved);
     }
 
-    private static final class Building {
-        private final String name;
-        private final int floors;
-        private final List<Point2D> points;
-        private final Polygon roof = new Polygon();
+    private void tree(int type, int x, int y, int height) {
+        BufferedImage crown = switch (type) {
+            case 0 -> sprite(street, 23, 505, 321, 818);
+            case 1 -> sprite(street, 350, 504, 568, 818);
+            case 2 -> sprite(street, 617, 510, 837, 818);
+            default -> sprite(street, 850, 501, 1237, 816);
+        };
+        int width = height * crown.getWidth() / crown.getHeight();
+        props.add(new Prop(crown, x, y, width, height, width * 2 / 3, height * 2 / 3));
+    }
 
-        private Building(String name, int floors, List<Point2D> points) {
-            this.name = name;
-            this.floors = floors;
-            this.points = points;
-            for (Point2D point : points) roof.addPoint((int) point.getX(), (int) point.getY());
-        }
-
-        private static Building parse(String line) {
-            String[] parts = line.split("\\|");
-            boolean beyondStreet = parts[2].equals("street");
-            List<Point2D> points = new ArrayList<>();
-            for (String pair : parts[3].trim().split(" ")) {
-                String[] numbers = pair.split(",");
-                points.add(toCanvas(Double.parseDouble(numbers[0]), Double.parseDouble(numbers[1]), beyondStreet));
+    private void landscaping() {
+        for (int x = 25; x < 320; x += 116) {
+            for (int y = 55; y < 270; y += 160) {
+                tree(random.nextInt(4), x + random.nextInt(33), y, 182 + random.nextInt(57));
             }
-            return new Building(parts[0], Integer.parseInt(parts[1]), points);
         }
-
-        private int wallHeight() { return floors * FLOOR_HEIGHT + 8; }
-
-        private Rectangle hull() {
-            Rectangle bounds = roof.getBounds();
-            bounds.height += wallHeight();
-            return bounds;
-        }
-
-        private double signedArea() {
-            double area = 0;
-            for (int index = 0; index < points.size(); index++) {
-                Point2D first = points.get(index);
-                Point2D second = points.get((index + 1) % points.size());
-                area += first.getX() * second.getY() - second.getX() * first.getY();
+        for (int x = 1940; x < 3300; x += 135) {
+            for (int y = 40; y < 1910 + x * SLOPE; y += 146) {
+                if (Math.abs(x - 2345) < 70 || Math.abs(y - 473) < 55 || random.nextInt(7) == 1) continue;
+                tree(random.nextInt(4), x + random.nextInt(28), y, 176 + random.nextInt(78));
             }
-            return area / 2;
         }
+        tree(1,416,872,172);
+        tree(2,315,1440,169);
+        tree(0,77,1846,183);
+        tree(1,2512,1025,152);
+        tree(2,2590,1020,174);
+        tree(0,3074,810,190);
+        tree(1,3174,741,192);
+        tree(1,617,2188,164);
+        tree(3,433,2282,201);
+        tree(0,259,2378,193);
+        tree(2,76,2410,201);
+        tree(1,1869,1959,183);
+        tree(2,1952,1978,195);
+        tree(0,2094,2105,201);
+        tree(1,2264,2223,186);
+        tree(3,2461,2380,209);
+        tree(0,1450,2443,190);
+        tree(1,1740,2302,188);
+        tree(3,1910,2395,242);
+        tree(1,3006,2106,153);
+        tree(2,3165,2055,222);
+        for (int x : new int[]{65,234,492,871,1112,1310,1800,2040,2320,2480,2710,2871}) {
+            tree(random.nextInt(4), x, 2660 + random.nextInt(97), 180 + random.nextInt(74));
+        }
+    }
 
-        private List<Wall> walls() {
-            double orientation = Math.signum(signedArea());
-            List<Wall> walls = new ArrayList<>();
-            for (int index = 0; index < points.size(); index++) {
-                Point2D first = points.get(index);
-                Point2D second = points.get((index + 1) % points.size());
-                double length = first.distance(second);
-                double normalX = orientation * (second.getY() - first.getY()) / length;
-                double normalY = -orientation * (second.getX() - first.getX()) / length;
-                walls.add(new Wall(first, second, normalX, normalY));
-            }
-            return walls;
+    private void furniture() {
+        BufferedImage seat = sprite(street, 46, 895, 278, 1015);
+        BufferedImage litter = sprite(street, 338, 900, 412, 1008);
+        BufferedImage flowers = sprite(street, 458, 904, 785, 1005);
+        BufferedImage shrubs = sprite(street, 818, 896, 1085, 1008);
+        BufferedImage lamp = sprite(street, 1124, 814, 1209, 1015);
+        for (int[] p : new int[][]{{740,716},{1260,716},{412,1257},{391,1535},{1267,2263},
+            {1472,2147},{2060,2304},{2152,1617},{2516,1940},{2690,1192}}) {
+            props.add(new Prop(seat, p[0], p[1], 76, 39, 76, 30));
+            props.add(new Prop(litter, p[0]+61, p[1], 22, 32, 22, 24));
         }
+        for (int[] p : new int[][]{{746,486},{1389,605},{393,1208},{441,929},{947,2390},{1382,2192},
+            {1430,2078},{1686,2035},{2295,1587},{2250,636}}) {
+            props.add(new Prop(flowers, p[0], p[1], 98, 31, 96, 24));
+        }
+        for (int[] p : new int[][]{{522,899},{691,1488},{1320,1228},{1874,917},{1718,1947},
+            {823,2330},{2310,1722},{2760,2196},{1888,1787},{2630,1185},{1150,2357}}) {
+            props.add(new Prop(lamp, p[0], p[1], 53, 130, 26, 30));
+        }
+        for (int x : new int[]{790,897,1002,1106,1210,1316,1420,1940,2045,2150,2255,2360}) {
+            props.add(new Prop(shrubs, x, 2550, 113, 46, 110, 34));
+        }
+    }
 
-        private List<Wall> visibleWalls() {
-            List<Wall> visible = new ArrayList<>();
-            for (Wall wall : walls()) {
-                if (wall.normalY > 0.15) visible.add(wall);
-            }
-            return visible;
-        }
-
-        private Wall plazaFacingWall() {
-            Wall longest = null;
-            for (Wall wall : walls()) {
-                boolean facesPlaza = wall.normalX < 0 && wall.normalY < 0;
-                if (facesPlaza && (longest == null || wall.length() > longest.length())) longest = wall;
-            }
-            if (longest == null) throw new IllegalStateException("No plaza wall on " + name);
-            boolean startsLow = longest.from.getY() > longest.to.getY();
-            return startsLow ? longest : new Wall(longest.to, longest.from, longest.normalX, longest.normalY);
-        }
-
-        private Color wallColor() {
-            if (name.equals("school")) return new Color(214, 188, 122);
-            if (name.equals("dkit")) return new Color(198, 192, 178);
-            if (name.equals("house7")) return new Color(204, 178, 150);
-            if (name.equals("house5")) return new Color(192, 170, 150);
-            return new Color(150, 150, 142);
-        }
-
-        private Color roofColor() {
-            if (name.equals("school")) return new Color(112, 92, 84);
-            if (name.equals("dkit")) return new Color(74, 76, 90);
-            return new Color(88, 92, 102);
-        }
+    private void draw(Prop prop) {
+        int x = prop.x;
+        int y = prop.y;
+        g.setColor(new Color(22,28,48,67));
+        g.fillOval(x - prop.w / 3, y - prop.h / 8, prop.w, prop.h / 5 + 4);
+        g.setColor(new Color(24,26,39,84));
+        g.fillOval(x - prop.w / 3, y - prop.h / 14, prop.w * 3 / 4, prop.h / 10 + 4);
+        g.drawImage(prop.sprite, x-prop.w/2, y-prop.h, prop.w, prop.h, null);
+        solid.fillRect(x-prop.base/2, y-prop.depth, prop.base, prop.depth);
     }
 }

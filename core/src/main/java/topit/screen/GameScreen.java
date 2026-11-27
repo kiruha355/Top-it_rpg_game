@@ -38,6 +38,7 @@ public class GameScreen extends ScreenAdapter {
     private final WinterAtmosphere atmosphere = new WinterAtmosphere();
     private int shownDay;
     private boolean inHall;
+    private boolean checkedCofixDoor;
     private float courtyardX;
     private float courtyardY;
     private float hallX;
@@ -152,6 +153,9 @@ public class GameScreen extends ScreenAdapter {
             Gdx.app.postRunnable(game::openArcade);
         } else if (!inHall && isNearHallEntrance()) {
             enterHall();
+        } else if (isNearCofix()) {
+            checkedCofixDoor = true;
+            refreshUi();
         }
     }
 
@@ -183,6 +187,13 @@ public class GameScreen extends ScreenAdapter {
             && py <= GameConfig.COURTYARD_PORCH_TOP;
     }
 
+    private boolean isNearCofix() {
+        float offset = session.player().x() - GameConfig.COFIX_DOOR_X;
+        float doorLine = GameConfig.COFIX_DOOR_Y + offset * GameConfig.COFIX_PORCH_SLOPE;
+        return !inHall && Math.abs(offset) <= GameConfig.COFIX_PORCH_HALF_WIDTH
+            && Math.abs(session.player().y() - doorLine) <= GameConfig.COFIX_PORCH_DEPTH;
+    }
+
     private boolean isNearArcade() {
         return isWithinInteractionRadius(GameConfig.HALL_ARCADE_X, GameConfig.HALL_ARCADE_Y);
     }
@@ -198,6 +209,9 @@ public class GameScreen extends ScreenAdapter {
         }
         if (!inHall && isNearHallEntrance()) {
             return "Войти в холл [E]";
+        }
+        if (isNearCofix()) {
+            return checkedCofixDoor ? "Кофейня закрыта" : "Cofix [E]";
         }
         return null;
     }
@@ -233,6 +247,7 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void refreshUi() {
+        if (!isNearCofix()) checkedCofixDoor = false;
         hud.refresh(session, life, currentActionLabel(), inHall);
     }
 
