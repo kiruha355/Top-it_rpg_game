@@ -62,9 +62,10 @@ public class GameSession implements DialogueContext {
         return questLog;
     }
 
-    public void addNpc(Npc npc) {
+    public void addNpc(World location, Npc npc) {
+        Objects.requireNonNull(location, "location");
         Objects.requireNonNull(npc, "npc");
-        npcsByWorld.computeIfAbsent(world, key -> new ArrayList<>()).add(npc);
+        npcsByWorld.computeIfAbsent(location, key -> new ArrayList<>()).add(npc);
     }
 
     public void registerItem(Item item) {
@@ -106,7 +107,7 @@ public class GameSession implements DialogueContext {
     }
 
     public boolean startDialogue(Npc npc) {
-        if (npc == null || isDialogueActive() || !npc.isNear(player)) {
+        if (npc == null || isDialogueActive() || !npcs().contains(npc) || !npc.isNear(player)) {
             return false;
         }
         Dialogue dialogue = dialogues.get(npc.dialogueId());

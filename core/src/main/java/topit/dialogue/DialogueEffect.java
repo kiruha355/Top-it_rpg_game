@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Objects;
 
 public final class DialogueEffect {
+    private final boolean once;
     private final String setFlag;
     private final String giveItemId;
     private final String takeItemId;
@@ -14,6 +15,7 @@ public final class DialogueEffect {
     private final String completeQuestId;
 
     private DialogueEffect(Builder builder) {
+        this.once = builder.once;
         this.setFlag = builder.setFlag;
         this.giveItemId = builder.giveItemId;
         this.takeItemId = builder.takeItemId;
@@ -23,7 +25,7 @@ public final class DialogueEffect {
     }
 
     public void apply(DialogueContext context) {
-        if (context == null) {
+        if (context == null || (once && context.hasFlag(setFlag))) {
             return;
         }
         if (setFlag != null) {
@@ -61,6 +63,7 @@ public final class DialogueEffect {
     }
 
     public static final class Builder {
+        private boolean once;
         private String setFlag;
         private String giveItemId;
         private String takeItemId;
@@ -68,7 +71,14 @@ public final class DialogueEffect {
         private String advanceQuestId;
         private String completeQuestId;
 
+        public Builder setFlagOnce(String flag) {
+            this.once = true;
+            this.setFlag = Objects.requireNonNull(flag, "flag");
+            return this;
+        }
+
         public Builder setFlag(String flag) {
+            this.once = false;
             this.setFlag = flag;
             return this;
         }

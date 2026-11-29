@@ -10,16 +10,16 @@ public class Npc {
     private final float y;
     private final String greeting;
     private final String dialogueId;
-    private final int colorRgb;
+    private final String spritePath;
 
-    public Npc(String id, String name, float x, float y, String greeting, String dialogueId, int colorRgb) {
+    public Npc(String id, String name, float x, float y, String greeting, String dialogueId, String spritePath) {
         this.id = Objects.requireNonNull(id, "id");
         this.name = Objects.requireNonNull(name, "name");
         this.x = x;
         this.y = y;
         this.greeting = Objects.requireNonNull(greeting, "greeting");
         this.dialogueId = Objects.requireNonNull(dialogueId, "dialogueId");
-        this.colorRgb = colorRgb;
+        this.spritePath = Objects.requireNonNull(spritePath, "spritePath");
     }
 
     public String id() {
@@ -46,8 +46,8 @@ public class Npc {
         return dialogueId;
     }
 
-    public int colorRgb() {
-        return colorRgb;
+    public String spritePath() {
+        return spritePath;
     }
 
     public boolean isNear(Player player) {

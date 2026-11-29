@@ -19,7 +19,7 @@ import topit.life.StudyTask;
 import topit.world.Npc;
 
 public class HudOverlay extends Table {
-    private static final String INTRO_TEXT = "Осмотрись на площади. Найди человека, который подскажет, что делать дальше.";
+    private static final String INTRO_TEXT = "Нажми E, чтобы поговорить со студенткой справа.";
     private static final Color TIME_COLOR = Painter.rgb(245, 206, 102);
     private static final Color MONEY_COLOR = Painter.rgb(140, 226, 140);
     private static final Color FOOD_COLOR = Painter.rgb(250, 160, 90);
@@ -115,7 +115,7 @@ public class HudOverlay extends Table {
             }
         });
 
-        talkButton = new TextButton("Диалог [E]", skin);
+        talkButton = new TextButton("Поговорить [E]", skin);
         talkButton.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
@@ -152,6 +152,10 @@ public class HudOverlay extends Table {
         inventoryPanel.setVisible(inventoryOpen);
     }
 
+    public boolean inventoryOpen() {
+        return inventoryOpen;
+    }
+
     public boolean introVisible() {
         return introPanel.isVisible();
     }
@@ -160,7 +164,7 @@ public class HudOverlay extends Table {
         introPanel.setVisible(false);
     }
 
-    public void refresh(GameSession session, StudentLife life, String actionLabel, boolean showExitHall) {
+    public void refresh(GameSession session, StudentLife life, String actionLabel, boolean showExitHall, Npc target) {
         refreshLife(life);
         refreshInventory(session, life);
 
@@ -168,8 +172,7 @@ public class HudOverlay extends Table {
         if (inDialogue) {
             hideIntro();
         }
-        Npc nearest = inDialogue ? null : session.findNearestInteractableNpc();
-        talkButton.setVisible(!inDialogue && nearest != null);
+        talkButton.setVisible(target != null);
         boolean showAction = !inDialogue && actionLabel != null;
         actionButton.setVisible(showAction);
         if (showAction) {

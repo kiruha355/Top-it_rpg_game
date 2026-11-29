@@ -40,13 +40,6 @@ public class Painter implements Disposable {
         );
     }
 
-    public static Color fromRgbInt(int rgb) {
-        int red = (rgb >> 16) & 0xFF;
-        int green = (rgb >> 8) & 0xFF;
-        int blue = rgb & 0xFF;
-        return rgb(red, green, blue);
-    }
-
     public SpriteBatch batch() {
         return batch;
     }

@@ -39,6 +39,7 @@ public class GameScreen extends ScreenAdapter {
     private int shownDay;
     private boolean inHall;
     private boolean checkedCofixDoor;
+    private Npc dialogueTarget;
     private float courtyardX;
     private float courtyardY;
     private float hallX;
@@ -55,8 +56,8 @@ public class GameScreen extends ScreenAdapter {
         this.courtyardY = courtyardWorld.spawnY();
         this.hallX = hallWorld.spawnX();
         this.hallY = hallWorld.spawnY();
-        this.session = StorySetup.createCourtyardSession(courtyardWorld);
-        this.renderer = new WorldRenderer(game.painter(), assets.pixelFont(), assets.studentTexture());
+        this.session = StorySetup.createSession(courtyardWorld, hallWorld);
+        this.renderer = new WorldRenderer(game.painter(), assets);
         this.ui = new Stage(new FitViewport(GameConfig.VIEWPORT_WIDTH, GameConfig.VIEWPORT_HEIGHT), game.painter().batch());
         this.hud = new HudOverlay(
             assets.skin(),
@@ -82,7 +83,7 @@ public class GameScreen extends ScreenAdapter {
         ScreenUtils.clear(Color.BLACK);
         viewport.apply();
         Texture background = inHall ? assets.hallTexture() : assets.courtyardTexture();
-        renderer.render(camera, background, session, inHall);
+        renderer.render(camera, background, session, inHall, hud.inventoryOpen() ? null : dialogueTarget);
         ui.getViewport().apply();
         if (!inHall) {
             atmosphere.draw(game.painter(), ui.getCamera().combined, life.clock().lightPhase());
@@ -120,9 +121,12 @@ public class GameScreen extends ScreenAdapter {
             }
             if (Gdx.input.isKeyJustPressed(Keys.R)) {
                 session.player().reset(session.world());
+                refreshUi();
             }
             if (Gdx.input.isKeyJustPressed(Keys.E)) {
                 handleInteractKey();
+                followPlayer();
+                return;
             }
             float dx = Boolean.compare(DirectionKey.RIGHT.held(), DirectionKey.LEFT.held());
             float dy = Boolean.compare(DirectionKey.UP.held(), DirectionKey.DOWN.held());
@@ -141,7 +145,7 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void handleInteractKey() {
-        if (!inHall && session.findNearestInteractableNpc() != null) {
+        if (dialogueTarget != null) {
             openNearestDialogue();
             return;
         }
@@ -149,7 +153,7 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void triggerLocationAction() {
-        if (inHall && isNearArcade()) {
+        if (isNearArcade()) {
             Gdx.app.postRunnable(game::openArcade);
         } else if (!inHall && isNearHallEntrance()) {
             enterHall();
@@ -194,17 +198,29 @@ public class GameScreen extends ScreenAdapter {
             && Math.abs(session.player().y() - doorLine) <= GameConfig.COFIX_PORCH_DEPTH;
     }
 
-    private boolean isNearArcade() {
-        return isWithinInteractionRadius(GameConfig.HALL_ARCADE_X, GameConfig.HALL_ARCADE_Y);
+    private float arcadeDistanceSquared() {
+        float dx = session.player().x() - GameConfig.HALL_ARCADE_X;
+        float dy = session.player().y() - GameConfig.HALL_ARCADE_Y;
+        return dx * dx + dy * dy;
     }
 
-    private boolean isWithinInteractionRadius(float targetX, float targetY) {
-        double distance = Math.hypot(session.player().x() - targetX, session.player().y() - targetY);
-        return distance <= GameConfig.INTERACTION_ZONE_RADIUS;
+    private boolean isNearArcade() {
+        return inHall && arcadeDistanceSquared() <= GameConfig.INTERACTION_ZONE_RADIUS * GameConfig.INTERACTION_ZONE_RADIUS;
+    }
+
+    private Npc findDialogueTarget() {
+        if (session.isDialogueActive()) {
+            return null;
+        }
+        Npc nearest = session.findNearestInteractableNpc();
+        if (nearest != null && isNearArcade() && arcadeDistanceSquared() < nearest.distanceSquaredTo(session.player())) {
+            return null;
+        }
+        return nearest;
     }
 
     private String currentActionLabel() {
-        if (inHall && isNearArcade()) {
+        if (isNearArcade()) {
             return "Аркада [E]";
         }
         if (!inHall && isNearHallEntrance()) {
@@ -226,8 +242,7 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void openNearestDialogue() {
-        Npc nearest = session.findNearestInteractableNpc();
-        if (nearest != null && session.startDialogue(nearest)) {
+        if (dialogueTarget != null && session.startDialogue(dialogueTarget)) {
             refreshUi();
         }
     }
@@ -248,7 +263,8 @@ public class GameScreen extends ScreenAdapter {
 
     private void refreshUi() {
         if (!isNearCofix()) checkedCofixDoor = false;
-        hud.refresh(session, life, currentActionLabel(), inHall);
+        dialogueTarget = findDialogueTarget();
+        hud.refresh(session, life, dialogueTarget == null ? currentActionLabel() : null, inHall, dialogueTarget);
     }
 
     @Override

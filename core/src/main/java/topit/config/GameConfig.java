@@ -18,6 +18,7 @@ public final class GameConfig {
     public static final String HALL_MAP_PATH = "maps/mai-hall.png";
     public static final String HALL_WALK_MASK_PATH = "maps/mai-hall-walk.png";
     public static final String STUDENT_SPRITE_PATH = "characters/student.png";
+    public static final String GUIDE_SPRITE_PATH = "characters/guide.png";
     public static final String PIXEL_FONT_PATH = "fonts/pixel.fnt";
     public static final String ARCADE_CHAMBER_SPRITES_PATH = "arcade/chamber/actors.png";
     public static final String ARCADE_CHAMBER_SOUND_PATH = "arcade/chamber/pulse.wav";
@@ -27,6 +28,8 @@ public final class GameConfig {
 
     public static final float COURTYARD_SPAWN_X = 1088f;
     public static final float COURTYARD_SPAWN_Y = 2024f;
+    public static final float GUIDE_X = COURTYARD_SPAWN_X + 74f;
+    public static final float GUIDE_Y = COURTYARD_SPAWN_Y + 24f;
     public static final float COURTYARD_PORCH_LEFT = 860f;
     public static final float COURTYARD_PORCH_RIGHT = 1280f;
     public static final float COURTYARD_PORCH_BOTTOM = 2170f;
@@ -41,22 +44,17 @@ public final class GameConfig {
     public static final float HALL_ARCADE_X = HALL_SPAWN_X + 52f;
     public static final float HALL_ARCADE_Y = HALL_SPAWN_Y + 15f;
     public static final float INTERACTION_ZONE_RADIUS = 80f;
-    public static final float DEFAULT_NPC_X = 1330f;
-    public static final float DEFAULT_NPC_Y = 2080f;
 
     public static final int PLAYER_HALF_SIZE = 8;
-    public static final int PLAYER_SPRITE_SIZE = 32;
+    public static final int CHARACTER_SIZE = 32;
     public static final float PLAYER_SPEED = 190f;
 
-    public static final int NPC_SIZE = 20;
-    public static final int NPC_BORDER_THICKNESS = 2;
     public static final float NPC_INTERACTION_RADIUS = 100f;
-    public static final int DEFAULT_NPC_COLOR_RGB = 0x77BBDC;
 
     public static final float GREETING_FONT_SCALE = 1.6f;
     public static final int GREETING_PADDING_X = 10;
     public static final int GREETING_PADDING_Y = 6;
-    public static final int GREETING_OFFSET_Y = 18;
+    public static final int GREETING_OFFSET_Y = CHARACTER_SIZE - PLAYER_HALF_SIZE + 10;
     public static final int GREETING_BORDER = 2;
 
     public static final float MENU_TITLE_SCALE = 7.0f;

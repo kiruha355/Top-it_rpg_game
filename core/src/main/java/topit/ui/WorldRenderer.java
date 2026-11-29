@@ -7,6 +7,8 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.scenes.scene2d.ui.Skin;
+import topit.assets.GameAssets;
 import topit.config.GameConfig;
 import topit.game.GameSession;
 import topit.world.Npc;
@@ -16,11 +18,14 @@ public class WorldRenderer {
     private final Painter painter;
     private final BitmapFont greetingFont;
     private final Texture studentTexture;
+    private final Skin skin;
     private final GlyphLayout layout = new GlyphLayout();
 
-    public WorldRenderer(Painter painter, BitmapFont baseFont, Texture studentTexture) {
+    public WorldRenderer(Painter painter, GameAssets assets) {
         this.painter = painter;
-        this.studentTexture = studentTexture;
+        this.studentTexture = assets.studentTexture();
+        this.skin = assets.skin();
+        BitmapFont baseFont = assets.pixelFont();
         BitmapFont.BitmapFontData data = new BitmapFont.BitmapFontData(
             Gdx.files.internal(GameConfig.PIXEL_FONT_PATH),
             false
@@ -30,7 +35,7 @@ public class WorldRenderer {
         this.greetingFont.setOwnsTexture(false);
     }
 
-    public void render(OrthographicCamera camera, Texture background, GameSession session, boolean showArcadeCabinet) {
+    public void render(OrthographicCamera camera, Texture background, GameSession session, boolean showArcadeCabinet, Npc target) {
         SpriteBatch batch = painter.batch();
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
@@ -40,11 +45,13 @@ public class WorldRenderer {
             drawCabinet(GameConfig.HALL_ARCADE_X, GameConfig.HALL_ARCADE_Y);
         }
 
-        Npc nearest = session.isDialogueActive() ? null : session.findNearestInteractableNpc();
         for (Npc npc : session.npcs()) {
-            drawNpc(npc, npc == nearest);
+            drawNpc(npc);
         }
         drawPlayer(session.player());
+        if (target != null) {
+            drawGreeting(Math.round(target.x()), Math.round(target.y()), target.greeting());
+        }
         batch.end();
     }
 
@@ -58,21 +65,15 @@ public class WorldRenderer {
     private void drawPlayer(Player player) {
         int x = Math.round(player.x());
         int y = Math.round(player.y());
-        int spriteSize = GameConfig.PLAYER_SPRITE_SIZE;
+        int spriteSize = GameConfig.CHARACTER_SIZE;
         painter.batch().draw(studentTexture, x - spriteSize / 2f, y - GameConfig.PLAYER_HALF_SIZE, spriteSize, spriteSize);
     }
 
-    private void drawNpc(Npc npc, boolean showGreeting) {
+    private void drawNpc(Npc npc) {
         int x = Math.round(npc.x());
         int y = Math.round(npc.y());
-        int size = GameConfig.NPC_SIZE;
-        int half = size / 2;
-        int border = GameConfig.NPC_BORDER_THICKNESS;
-        painter.fillRect(x - half - border, y - half - border, size + border * 2, size + border * 2, Color.BLACK);
-        painter.fillRect(x - half, y - half, size, size, Painter.fromRgbInt(npc.colorRgb()));
-        if (showGreeting) {
-            drawGreeting(x, y, npc.greeting());
-        }
+        int size = GameConfig.CHARACTER_SIZE;
+        painter.batch().draw(skin.getRegion(npc.spritePath()), x - size / 2f, y - GameConfig.PLAYER_HALF_SIZE, size, size);
     }
 
     private void drawGreeting(int x, int y, String text) {

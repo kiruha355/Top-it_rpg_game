@@ -65,8 +65,8 @@ class DialogueAndSessionTest {
             .build();
 
         session.registerDialogue(dialogue);
-        Npc barista = new Npc("b", "Бариста", 120f, 100f, "Кофе?", "barista", 0xAA6633);
-        session.addNpc(barista);
+        Npc barista = new Npc("b", "Бариста", 120f, 100f, "Кофе?", "barista", "barista.png");
+        session.addNpc(session.world(), barista);
 
         assertTrue(session.startDialogue(barista));
         DialogueSession active = session.activeDialogue();
@@ -91,30 +91,31 @@ class DialogueAndSessionTest {
     }
 
     @Test
-    void storySetupStartsValidSessionAndAdvancesQuest() {
-        GameSession session = StorySetup.createCourtyardSession(
-            new World(3200, 2700, GameConfig.COURTYARD_SPAWN_X, GameConfig.COURTYARD_SPAWN_Y,
-                new WalkMask(4, 800, 675, new boolean[800 * 675]))
-        );
-        session.player().setPosition(GameConfig.DEFAULT_NPC_X, GameConfig.DEFAULT_NPC_Y);
-
+    void studentExplainsTheRouteAtSpawnAndCanRepeatIt() {
+        World courtyard = new World(3200, 2700, GameConfig.COURTYARD_SPAWN_X, GameConfig.COURTYARD_SPAWN_Y,
+            new WalkMask(4, 800, 675, new boolean[800 * 675]));
+        World hall = createTestWorld();
+        GameSession session = StorySetup.createSession(courtyard, hall);
         Npc guide = session.findNearestInteractableNpc();
         assertNotNull(guide);
+        assertEquals(GameConfig.GUIDE_SPRITE_PATH, guide.spritePath());
         assertTrue(session.inventory().hasItem("student_pass"));
-        assertTrue(session.startDialogue(guide));
-
-        session.advanceDialogue();
-        assertEquals(2, session.activeDialogue().availableChoices().size());
-        session.chooseDialogueOption(0);
-        assertTrue(session.hasFlag("intro_talked"));
-        assertEquals("explore_yard", session.questLog().get("intro_campus").currentStage().id());
-
-        World hall = createTestWorld();
-        session.changeWorld(hall, 200f, 200f);
-        assertTrue(session.npcs().isEmpty());
-        assertTrue(session.inventory().hasItem("student_pass"));
-        assertTrue(session.hasFlag("intro_talked"));
-        assertEquals(200f, session.player().x());
+        for (int visit = 0; visit < 2; visit++) {
+            assertTrue(session.startDialogue(guide));
+            assertTrue(session.activeDialogue().currentLine().text().contains("ГУК"));
+            session.advanceDialogue();
+            assertTrue(session.activeDialogue().currentLine().text().contains("автомата"));
+            session.advanceDialogue();
+            assertTrue(session.activeDialogue().currentLine().text().contains("рюкзаке"));
+            session.advanceDialogue();
+            assertFalse(session.isDialogueActive());
+            assertTrue(session.hasFlag("intro_talked"));
+            assertEquals("explore_yard", session.questLog().get("intro_campus").currentStage().id());
+            session.changeWorld(hall, guide.x(), guide.y());
+            assertFalse(session.startDialogue(guide));
+            session.changeWorld(courtyard, courtyard.spawnX(), courtyard.spawnY());
+            assertEquals(guide, session.findNearestInteractableNpc());
+        }
     }
 
     @Test

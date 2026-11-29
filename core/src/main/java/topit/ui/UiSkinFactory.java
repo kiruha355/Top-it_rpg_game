@@ -6,13 +6,11 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.NinePatch;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.ui.Label.LabelStyle;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable;
-import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import topit.config.GameConfig;
 
 public final class UiSkinFactory {
@@ -129,7 +127,6 @@ public final class UiSkinFactory {
         linkStyle.downFontColor = Painter.rgb(245, 206, 102);
         skin.add("link", linkStyle);
 
-        skin.add("white-pixel", createSolidDrawable(skin, "white-pixel-tex", Color.WHITE), Drawable.class);
         return skin;
     }
 
@@ -142,16 +139,6 @@ public final class UiSkinFactory {
         copy.getData().setScale(scale);
         copy.setOwnsTexture(false);
         return copy;
-    }
-
-    private static Drawable createSolidDrawable(Skin skin, String textureKey, Color color) {
-        Pixmap pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
-        pixmap.setColor(color);
-        pixmap.fill();
-        Texture texture = new Texture(pixmap);
-        pixmap.dispose();
-        skin.add(textureKey, texture, Texture.class);
-        return new TextureRegionDrawable(new TextureRegion(texture));
     }
 
     private static Drawable createBorderedPanel(Skin skin, String textureKey, Color fill, Color border, int thickness) {

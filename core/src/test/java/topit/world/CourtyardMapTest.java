@@ -15,6 +15,7 @@ class CourtyardMapTest {
     @Test
     void canReachBothPorchesAcrossTheCourtyard() throws IOException {
         World world = courtyard();
+        assertTrue(world.canStand(GameConfig.GUIDE_X, GameConfig.GUIDE_Y, GameConfig.PLAYER_HALF_SIZE));
         float x = world.spawnX();
         float y = world.spawnY();
         float[][] route = {

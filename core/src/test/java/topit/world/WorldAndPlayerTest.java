@@ -59,8 +59,8 @@ class WorldAndPlayerTest {
         Player player = new Player(world);
         player.setPosition(100f, 100f);
 
-        Npc inside = new Npc("a", "A", 100f + GameConfig.NPC_INTERACTION_RADIUS, 100f, "hi", "d", 0xFFFFFF);
-        Npc outside = new Npc("b", "B", 100f + GameConfig.NPC_INTERACTION_RADIUS + 1f, 100f, "hi", "d", 0xFFFFFF);
+        Npc inside = new Npc("a", "A", 100f + GameConfig.NPC_INTERACTION_RADIUS, 100f, "hi", "d", "a.png");
+        Npc outside = new Npc("b", "B", 100f + GameConfig.NPC_INTERACTION_RADIUS + 1f, 100f, "hi", "d", "b.png");
 
         assertTrue(inside.isNear(player));
         assertFalse(outside.isNear(player));

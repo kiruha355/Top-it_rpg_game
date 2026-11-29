@@ -6,6 +6,7 @@ import com.badlogic.gdx.assets.loaders.BitmapFontLoader;
 import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.utils.Disposable;
 import topit.config.GameConfig;
@@ -21,6 +22,7 @@ public class GameAssets implements Disposable {
         manager.load(GameConfig.COURTYARD_MAP_PATH, Texture.class);
         manager.load(GameConfig.HALL_MAP_PATH, Texture.class);
         manager.load(GameConfig.STUDENT_SPRITE_PATH, Texture.class);
+        manager.load(GameConfig.GUIDE_SPRITE_PATH, Texture.class);
         manager.load(GameConfig.ARCADE_CHAMBER_SPRITES_PATH, Texture.class);
         manager.load(GameConfig.ARCADE_CHAMBER_SOUND_PATH, Sound.class);
         manager.load(GameConfig.ARCADE_RHYTHM_SOUND_PATH, Sound.class);
@@ -30,6 +32,7 @@ public class GameAssets implements Disposable {
         manager.load(GameConfig.PIXEL_FONT_PATH, BitmapFont.class, fontParams);
         manager.finishLoading();
         skin = UiSkinFactory.create(pixelFont());
+        skin.add(GameConfig.GUIDE_SPRITE_PATH, new TextureRegion(manager.get(GameConfig.GUIDE_SPRITE_PATH, Texture.class)));
     }
 
     public Texture courtyardTexture() {

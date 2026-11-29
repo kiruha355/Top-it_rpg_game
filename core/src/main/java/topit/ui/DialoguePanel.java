@@ -1,6 +1,5 @@
 package topit.ui;
 
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
@@ -19,7 +18,7 @@ import topit.world.Npc;
 
 public class DialoguePanel extends Table {
     private final Skin skin;
-    private final Image portraitSwatch;
+    private final Image portrait;
     private final Label speakerLabel;
     private final Label pageLabel;
     private final Label bodyLabel;
@@ -37,8 +36,8 @@ public class DialoguePanel extends Table {
 
         Table portraitBox = new Table();
         portraitBox.setBackground(skin.getDrawable("portrait-frame"));
-        portraitSwatch = new Image(skin.getDrawable("white-pixel"));
-        portraitBox.add(portraitSwatch).size(38f, 38f);
+        portrait = new Image();
+        portraitBox.add(portrait).size(54f);
 
         speakerLabel = new Label("", skin, "speaker");
         pageLabel = new Label("", skin, "muted");
@@ -73,11 +72,7 @@ public class DialoguePanel extends Table {
         pageLabel.setText(session.currentPageNumber() + " / " + session.totalPagesInNode());
         bodyLabel.setText(line.text());
 
-        if (npc != null) {
-            portraitSwatch.setColor(Painter.fromRgbInt(npc.colorRgb()));
-        } else {
-            portraitSwatch.setColor(Color.LIGHT_GRAY);
-        }
+        portrait.setDrawable(npc == null ? null : skin.getDrawable(npc.spritePath()));
 
         actionsTable.clearChildren();
         List<DialogueChoice> choices = session.availableChoices();
@@ -85,6 +80,7 @@ public class DialoguePanel extends Table {
             for (int i = 0; i < choices.size(); i++) {
                 final int choiceIndex = i;
                 TextButton choiceButton = new TextButton(choices.get(i).label(), skin, "choice");
+                choiceButton.padLeft(10f).padRight(10f);
                 choiceButton.addListener(new ClickListener() {
                     @Override
                     public void clicked(InputEvent event, float x, float y) {
