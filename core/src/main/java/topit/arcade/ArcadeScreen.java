@@ -17,8 +17,10 @@ import topit.arcade.snake.SnakeGame;
 import topit.assets.GameAssets;
 import topit.config.GameConfig;
 import topit.life.StudentLife;
+import topit.game.FirstDay;
 import topit.life.StudyTask;
 import topit.ui.Painter;
+import topit.ui.HeartBar;
 
 public final class ArcadeScreen extends ScreenAdapter {
     private static final class Entry {
@@ -79,8 +81,14 @@ public final class ArcadeScreen extends ScreenAdapter {
     private final Entry[] games;
     private final Map<String, Integer> bestScores;
     private final Painter painter;
+    private final HeartBar hearts;
     private final Runnable leave;
     private final StudentLife life;
+    private final FirstDay day;
+    private boolean practice;
+    private boolean trial;
+    private boolean ready;
+    private boolean cleared;
     private final int openedOnDay;
     private final Vector2 pointer = new Vector2();
     private MiniGame round;
@@ -91,10 +99,14 @@ public final class ArcadeScreen extends ScreenAdapter {
     private String resultText;
     private Color resultColor = Color.WHITE;
 
-    public ArcadeScreen(Painter painter, GameAssets assets, Map<String, Integer> bestScores, StudentLife life, Runnable leave) {
+    public ArcadeScreen(Painter painter, GameAssets assets, Map<String, Integer> bestScores, StudentLife life, Runnable leave, FirstDay day, MiniGameKind direct) {
         this.painter = painter;
+        hearts = new HeartBar(painter.pixel());
+        hearts.setPosition(GameConfig.VIEWPORT_WIDTH - hearts.getPrefWidth() - HUD_LEFT, RESULT_Y - 20);
         this.bestScores = bestScores;
         this.life = life;
+        this.day = day;
+        practice = day != null && direct == null;
         this.openedOnDay = life.clock().day();
         this.leave = leave;
         this.games = new Entry[] {
@@ -108,6 +120,11 @@ public final class ArcadeScreen extends ScreenAdapter {
             new Entry(MiniGameKind.PLATFORM, "A/D или стрелки - бег    W, вверх или пробел - удерживай для высокого прыжка", PlatformGame::new),
             new Entry(MiniGameKind.RHYTHM, "Стрелки или WASD - нажимать в такт у линии", () -> new RhythmGame(assets.rhythmClickSound()))
         };
+        if (direct != null) {
+            for (Entry entry : games) {
+                if (entry.kind() == direct) start(entry);
+            }
+        }
     }
 
     @Override public void show() { Gdx.input.setInputProcessor(null); }
@@ -126,15 +143,24 @@ public final class ArcadeScreen extends ScreenAdapter {
             leave.run();
             return;
         }
+        boolean confirm = Gdx.input.isKeyJustPressed(Keys.ENTER) || Gdx.input.isKeyJustPressed(Keys.E);
         if (round == null) {
             selectGame();
+        } else if (trial && cleared && (confirm || Gdx.input.justTouched())) {
+            leave.run();
+            return;
+        } else if (trial && ready) {
+            if (confirm || Gdx.input.justTouched()) ready = false;
+        } else if (trial && resultReported && !life.resting() && (confirm || Gdx.input.justTouched())) {
+            start(selected);
+            ready = false;
         } else if (Gdx.input.isKeyJustPressed(Keys.R)) {
             start(selected);
         } else if (Gdx.input.isKeyJustPressed(Keys.TAB)) {
             endRound();
-        } else if (!round.finished() && Gdx.input.isKeyJustPressed(Keys.P)) {
+        } else if (!cleared && !round.finished() && Gdx.input.isKeyJustPressed(Keys.P)) {
             paused = !paused;
-        } else if (!round.finished() && !paused) {
+        } else if (!cleared && !round.finished() && !paused) {
             round.update(Math.min(delta, GameConfig.MAX_FRAME_DELTA));
             recordBestScore();
             reportResultOnce();
@@ -151,6 +177,11 @@ public final class ArcadeScreen extends ScreenAdapter {
     private void selectGame() {
         boolean tapped = Gdx.input.justTouched();
         if (tapped) viewport.unproject(pointer.set(Gdx.input.getX(), Gdx.input.getY()));
+        if (Gdx.input.isKeyJustPressed(Keys.T) || (tapped && pointer.x >= 410 && pointer.x <= 710
+                && pointer.y >= 448 && pointer.y <= 502)) {
+            practice = !practice;
+            return;
+        }
         for (int i = 0; i < games.length; i++) {
             float bottom = rowBottom(i);
             boolean clicked = tapped
@@ -166,11 +197,15 @@ public final class ArcadeScreen extends ScreenAdapter {
     private static int rowBottom(int index) { return MENU_FIRST_ROW_Y - index * MENU_ROW_STEP; }
 
     private void start(Entry entry) {
-        if (life.block() != StudentLife.Block.NONE) {
+        if (day != null && !day.unlocked(entry.kind())) return;
+        if (!practice && life.block() != StudentLife.Block.NONE) {
             endRound();
             return;
         }
         endRound();
+        trial = !practice && day != null && day.activeGame() == entry.kind();
+        ready = trial;
+        cleared = false;
         selected = entry;
         round = entry.create().get();
         paused = false;
@@ -179,10 +214,20 @@ public final class ArcadeScreen extends ScreenAdapter {
     }
 
     private void reportResultOnce() {
+        if (trial && !resultReported && round.trialPassed()) {
+            cleared = day.pass(selected.kind());
+            resultReported = true;
+            return;
+        }
         if (resultReported || !round.finished()) {
             return;
         }
         resultReported = true;
+        if (practice) return;
+        if (trial) {
+            day.fail(selected.kind());
+            return;
+        }
         StudyTask active = life.plan().activeTaskFor(selected.kind());
         String task = active == null ? selected.title() : active.title();
         switch (life.reportResult(selected.kind(), round.passed())) {
@@ -191,7 +236,7 @@ public final class ArcadeScreen extends ScreenAdapter {
                 resultColor = Color.LIME;
                 break;
             case FAILED:
-                resultText = "Не сдано: " + task + "   силы -" + GameConfig.TASK_FAILURE_ENERGY_COST;
+                resultText = failureText();
                 resultColor = WARNING_COLOR;
                 break;
             case EXHAUSTED:
@@ -201,6 +246,13 @@ public final class ArcadeScreen extends ScreenAdapter {
             default:
                 resultText = null;
         }
+    }
+
+    private String failureText() {
+        int failed = life.failedAttempts(selected.kind());
+        if (life.resting()) return "Сердца закончились. Отдохни немного.";
+        if (failed == 0) return "Три поражения. Потеряно полсердца.";
+        return "Неудачных попыток " + failed + " из " + GameConfig.FAILURES_PER_PENALTY + ". За три теряешь полсердца.";
     }
 
     private String blockText() {
@@ -229,12 +281,16 @@ public final class ArcadeScreen extends ScreenAdapter {
 
     private void drawMenu() {
         painter.text("Аркадный автомат", MENU_LEFT, MENU_HEADER_Y, HEADER_TEXT_SCALE);
+        painter.fillRect(410, 450, 300, 48, ROW);
+        painter.text(practice ? "Свободная игра [T]" : "Задания [T]", 430, 483, TITLE_TEXT_SCALE, TASK_COLOR);
         for (int i = 0; i < games.length; i++) {
             int y = rowBottom(i);
             painter.fillRect(MENU_LEFT, y, MENU_ROW_WIDTH, MENU_ROW_HEIGHT, ROW);
             painter.text(Integer.toString(i + 1), MENU_LEFT + MENU_INDEX_OFFSET_X, y + MENU_INDEX_OFFSET_Y, SMALL_TEXT_SCALE);
             painter.text(games[i].title(), MENU_LEFT + MENU_TITLE_OFFSET_X, y + MENU_TITLE_OFFSET_Y, TITLE_TEXT_SCALE);
-            if (life.isTask(games[i].kind())) {
+            if (day != null && !day.unlocked(games[i].kind())) {
+                painter.text("закрыто", MENU_LEFT + MENU_TASK_OFFSET_X, y + MENU_INDEX_OFFSET_Y, SMALL_TEXT_SCALE, PAUSE_BORDER);
+            } else if (!practice && (life.isTask(games[i].kind()) || (day != null && day.activeGame() == games[i].kind()))) {
                 painter.text("задание", MENU_LEFT + MENU_TASK_OFFSET_X, y + MENU_INDEX_OFFSET_Y, SMALL_TEXT_SCALE, TASK_COLOR);
             }
             int best = bestScores.getOrDefault(games[i].title(), 0);
@@ -243,19 +299,50 @@ public final class ArcadeScreen extends ScreenAdapter {
             }
         }
         String block = blockText();
-        if (block != null) {
+        if (practice) {
+            painter.text("Сердца сохраняются. Для сдачи заданий нажми T.", MENU_LEFT, MENU_STATUS_Y, SMALL_TEXT_SCALE, RECORD_COLOR);
+        } else if (block != null) {
             painter.text(block, MENU_LEFT, MENU_STATUS_Y, SMALL_TEXT_SCALE, WARNING_COLOR);
+        } else if (day != null && !day.finished()) {
+            painter.text("Новые игры открываются в разговорах", MENU_LEFT, MENU_STATUS_Y, SMALL_TEXT_SCALE, TASK_COLOR);
         }
-        painter.text("1-5 или щелчок - выбрать игру      Esc - в холл", MENU_LEFT, MENU_FOOTER_Y, SMALL_TEXT_SCALE);
+        painter.text("1-5 или щелчок - выбрать игру      Esc - назад", MENU_LEFT, MENU_FOOTER_Y, SMALL_TEXT_SCALE);
     }
 
     private void drawRound() {
         round.draw(painter);
+        hearts.setHearts(life.stats().energy());
+        hearts.draw(painter.batch(), 1f);
+        if (trial) {
+            if (ready || resultReported) {
+                drawTrialMessage();
+            } else {
+                painter.text(day.goal(), HUD_LEFT, RESULT_Y, SMALL_TEXT_SCALE, TASK_COLOR);
+            }
+        }
         if (paused) drawPauseOverlay();
         if (resultText != null) painter.text(resultText, HUD_LEFT, RESULT_Y, SMALL_TEXT_SCALE, resultColor);
-        painter.text(selected.controls(), HUD_LEFT, CONTROLS_Y, SMALL_TEXT_SCALE);
+        String controls = trial && selected.kind() == MiniGameKind.CHAMBER
+            ? "WASD - ходьба    Мышь + ЛКМ - огонь    Пробел - перекат" : selected.controls();
+        painter.text(controls, HUD_LEFT, CONTROLS_Y, SMALL_TEXT_SCALE);
+        if (trial) {
+            String hint = resultReported || ready ? "Esc - вернуться" : "P - пауза     R - заново     Esc - вернуться";
+            painter.text(hint, HUD_LEFT, ACTIONS_Y, SMALL_TEXT_SCALE);
+            return;
+        }
         String action = round.finished() ? "R - сыграть снова" : "P - пауза      R - заново";
-        painter.text(action + "      Tab - выбор игры      Esc - в холл", HUD_LEFT, ACTIONS_Y, SMALL_TEXT_SCALE);
+        painter.text(action + "      Tab - выбор игры      Esc - назад", HUD_LEFT, ACTIONS_Y, SMALL_TEXT_SCALE);
+    }
+
+    private void drawTrialMessage() {
+        painter.fillRect(92, 192, 616, 172, PAUSE_BORDER);
+        painter.fillRect(95, 195, 610, 166, PAUSE_BOX);
+        String heading = cleared ? "Зачтено!   +" + GameConfig.TASK_REWARD_MONEY + " руб." : ready ? selected.title() : "Попробуй ещё раз";
+        painter.text(heading, 120, 330, TITLE_TEXT_SCALE, cleared ? RECORD_COLOR : TASK_COLOR);
+        String message = cleared ? day.nextStop() : ready ? day.goal() : failureText();
+        painter.text(message, 120, 286, SMALL_TEXT_SCALE);
+        String action = cleared ? "Вернуться" : ready ? "Начать" : "Повторить";
+        painter.text(life.resting() ? "Вернуться [Esc]" : action + " [Enter]", 120, 240, TITLE_TEXT_SCALE, RECORD_COLOR);
     }
 
     private void drawPauseOverlay() {

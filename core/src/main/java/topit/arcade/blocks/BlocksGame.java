@@ -110,6 +110,7 @@ public final class BlocksGame implements MiniGame {
     }
 
     @Override public boolean finished() { return board.finished(); }
+    @Override public boolean trialPassed() { return board.linesCleared() >= 1; }
     @Override public boolean passed() { return board.linesCleared() >= PASS_LINES; }
     @Override public int score() { return (int) board.score(); }
     @Override public boolean tracksScore() { return true; }

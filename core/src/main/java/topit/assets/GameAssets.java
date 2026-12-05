@@ -15,14 +15,23 @@ import topit.world.WalkMask;
 import topit.world.World;
 
 public class GameAssets implements Disposable {
+    private static final String[] NPC_SPRITES = {
+        GameConfig.GUIDE_SPRITE_PATH, GameConfig.GUARD_SPRITE_PATH, GameConfig.PROFESSOR_SPRITE_PATH,
+        GameConfig.SCARF_LECTURER_SPRITE_PATH, GameConfig.LECTURER_SPRITE_PATH
+    };
+
     private final AssetManager manager = new AssetManager();
     private Skin skin;
 
     public void loadAll() {
         manager.load(GameConfig.COURTYARD_MAP_PATH, Texture.class);
         manager.load(GameConfig.HALL_MAP_PATH, Texture.class);
+        manager.load(GameConfig.HALL_FOREGROUND_PATH, Texture.class);
+        manager.load(GameConfig.COFIX_MAP_PATH, Texture.class);
         manager.load(GameConfig.STUDENT_SPRITE_PATH, Texture.class);
-        manager.load(GameConfig.GUIDE_SPRITE_PATH, Texture.class);
+        for (String path : NPC_SPRITES) {
+            manager.load(path, Texture.class);
+        }
         manager.load(GameConfig.ARCADE_CHAMBER_SPRITES_PATH, Texture.class);
         manager.load(GameConfig.ARCADE_CHAMBER_SOUND_PATH, Sound.class);
         manager.load(GameConfig.ARCADE_RHYTHM_SOUND_PATH, Sound.class);
@@ -32,7 +41,9 @@ public class GameAssets implements Disposable {
         manager.load(GameConfig.PIXEL_FONT_PATH, BitmapFont.class, fontParams);
         manager.finishLoading();
         skin = UiSkinFactory.create(pixelFont());
-        skin.add(GameConfig.GUIDE_SPRITE_PATH, new TextureRegion(manager.get(GameConfig.GUIDE_SPRITE_PATH, Texture.class)));
+        for (String path : NPC_SPRITES) {
+            skin.add(path, new TextureRegion(manager.get(path, Texture.class)));
+        }
     }
 
     public Texture courtyardTexture() {
@@ -41,6 +52,14 @@ public class GameAssets implements Disposable {
 
     public Texture hallTexture() {
         return manager.get(GameConfig.HALL_MAP_PATH, Texture.class);
+    }
+
+    public Texture hallForeground() {
+        return manager.get(GameConfig.HALL_FOREGROUND_PATH, Texture.class);
+    }
+
+    public Texture cofixTexture() {
+        return manager.get(GameConfig.COFIX_MAP_PATH, Texture.class);
     }
 
     public Texture studentTexture() {
@@ -68,33 +87,23 @@ public class GameAssets implements Disposable {
     }
 
     public World createCourtyardWorld() {
-        Texture map = courtyardTexture();
-        WalkMask mask = WalkMask.load(
-            Gdx.files.internal(GameConfig.COURTYARD_WALK_MASK_PATH),
-            GameConfig.WALK_MASK_CELL_SIZE
-        );
-        return new World(
-            map.getWidth(),
-            map.getHeight(),
-            GameConfig.COURTYARD_SPAWN_X,
-            GameConfig.COURTYARD_SPAWN_Y,
-            mask
-        );
+        return createWorld(courtyardTexture(), GameConfig.COURTYARD_WALK_MASK_PATH,
+            GameConfig.COURTYARD_SPAWN_X, GameConfig.COURTYARD_SPAWN_Y);
     }
 
     public World createHallWorld() {
-        Texture map = hallTexture();
-        WalkMask mask = WalkMask.load(
-            Gdx.files.internal(GameConfig.HALL_WALK_MASK_PATH),
-            GameConfig.WALK_MASK_CELL_SIZE
-        );
-        return new World(
-            map.getWidth(),
-            map.getHeight(),
-            GameConfig.HALL_SPAWN_X,
-            GameConfig.HALL_SPAWN_Y,
-            mask
-        );
+        return createWorld(hallTexture(), GameConfig.HALL_WALK_MASK_PATH,
+            GameConfig.HALL_SPAWN_X, GameConfig.HALL_SPAWN_Y);
+    }
+
+    public World createCofixWorld() {
+        return createWorld(cofixTexture(), GameConfig.COFIX_WALK_MASK_PATH,
+            GameConfig.COFIX_SPAWN_X, GameConfig.COFIX_SPAWN_Y);
+    }
+
+    private World createWorld(Texture map, String maskPath, float spawnX, float spawnY) {
+        WalkMask mask = WalkMask.load(Gdx.files.internal(maskPath), GameConfig.WALK_MASK_CELL_SIZE);
+        return new World(map.getWidth(), map.getHeight(), spawnX, spawnY, mask);
     }
 
     @Override

@@ -2,7 +2,6 @@ package topit.life;
 
 import static topit.config.GameConfig.MAX_ENERGY;
 import static topit.config.GameConfig.MAX_FOOD;
-import static topit.config.GameConfig.REST_DURATION_MILLIS;
 import static topit.config.GameConfig.START_MONEY;
 import static topit.config.GameConfig.TASK_FAILURE_ENERGY_COST;
 import static topit.config.GameConfig.TASK_FOOD_COST;
@@ -11,7 +10,7 @@ import static topit.config.GameConfig.TASK_REWARD_MONEY;
 public final class StudentStats {
     private int money = START_MONEY;
     private float food = MAX_FOOD;
-    private int energy = MAX_ENERGY;
+    private float energy = MAX_ENERGY;
     private long restUntilMillis;
 
     public int money() {
@@ -22,7 +21,7 @@ public final class StudentStats {
         return food;
     }
 
-    public int energy() {
+    public float energy() {
         return energy;
     }
 
@@ -43,10 +42,10 @@ public final class StudentStats {
         food = Math.max(0f, food - TASK_FOOD_COST);
     }
 
-    public void punishFailure(long nowMillis) {
+    void punishFailure(long nowMillis, long restDuration) {
         energy = Math.max(0, energy - TASK_FAILURE_ENERGY_COST);
         if (energy == 0) {
-            restUntilMillis = nowMillis + REST_DURATION_MILLIS;
+            restUntilMillis = nowMillis + restDuration;
         }
     }
 
@@ -66,7 +65,7 @@ public final class StudentStats {
     }
 
     public boolean buyFood(int price, float amount) {
-        if (price > money || food >= MAX_FOOD) {
+        if (price <= 0 || price > money || !Float.isFinite(amount) || amount <= 0 || food >= MAX_FOOD) {
             return false;
         }
         money -= price;

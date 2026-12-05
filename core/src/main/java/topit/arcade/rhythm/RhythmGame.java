@@ -154,6 +154,7 @@ public final class RhythmGame implements MiniGame {
     }
 
     @Override public boolean finished() { return round.finished() && round.sinceJudgment() >= FLASH_SECONDS; }
+    @Override public boolean trialPassed() { return finished() && round.accuracyPercent() >= 50; }
     @Override public boolean passed() { return round.accuracyPercent() >= PASS_ACCURACY_PERCENT; }
     @Override public int score() { return round.score(); }
     @Override public boolean tracksScore() { return true; }

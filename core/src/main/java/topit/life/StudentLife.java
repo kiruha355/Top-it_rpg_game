@@ -3,7 +3,9 @@ package topit.life;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.EnumMap;
 import java.util.List;
+import topit.config.GameConfig;
 import java.util.Objects;
 import java.util.function.LongSupplier;
 import topit.arcade.MiniGameKind;
@@ -13,6 +15,8 @@ public final class StudentLife {
 
     public enum Block { NONE, RESTING, HUNGRY }
 
+    private final EnumMap<MiniGameKind, Integer> failures = new EnumMap<>(MiniGameKind.class);
+    private final long restDuration;
     private final GameClock clock = new GameClock();
     private final StudentStats stats = new StudentStats();
     private final StudyPlan plan;
@@ -20,12 +24,24 @@ public final class StudentLife {
     private final LongSupplier now;
 
     public StudentLife(List<StudyTask> curriculum, RestStore restStore, LongSupplier now) {
+        this(curriculum, restStore, now, GameConfig.REST_DURATION_MILLIS);
+    }
+
+    private StudentLife(List<StudyTask> curriculum, RestStore restStore, LongSupplier now, long restDuration) {
+        this.restDuration = restDuration;
         this.plan = new StudyPlan(curriculum);
         this.restStore = Objects.requireNonNull(restStore, "restStore");
         this.now = Objects.requireNonNull(now, "now");
         plan.releaseNextDay();
         stats.continueRest(restStore.loadRestUntilMillis());
         wakeUpIfRested();
+    }
+
+    public static StudentLife firstDay() {
+        return new StudentLife(List.of(), new RestStore() {
+            public long loadRestUntilMillis() { return 0L; }
+            public void saveRestUntilMillis(long value) {}
+        }, System::currentTimeMillis, GameConfig.FIRST_DAY_REST_MILLIS);
     }
 
     public void update(float realSeconds) {
@@ -41,6 +57,7 @@ public final class StudentLife {
 
     public void startNextDay() {
         clock.startNextDay();
+        failures.clear();
         stats.sleepAtHome();
         plan.releaseNextDay();
     }
@@ -63,10 +80,27 @@ public final class StudentLife {
         }
         if (passed) {
             plan.complete(task);
-            stats.rewardSuccess();
+            rewardTask(game);
             return TaskResult.PASSED;
         }
-        stats.punishFailure(now.getAsLong());
+        return failTask(game);
+    }
+
+    public int failedAttempts(MiniGameKind game) {
+        return failures.getOrDefault(game, 0);
+    }
+
+    public void rewardTask(MiniGameKind game) {
+        failures.remove(game);
+        stats.rewardSuccess();
+    }
+
+    public TaskResult failTask(MiniGameKind game) {
+        if (block() != Block.NONE) return TaskResult.FREE_PLAY;
+        int attempts = failures.merge(game, 1, Integer::sum);
+        if (attempts < GameConfig.FAILURES_PER_PENALTY) return TaskResult.FAILED;
+        failures.remove(game);
+        stats.punishFailure(now.getAsLong(), restDuration);
         if (resting()) {
             restStore.saveRestUntilMillis(stats.restUntilMillis());
             return TaskResult.EXHAUSTED;
@@ -102,6 +136,7 @@ public final class StudentLife {
 
     private void wakeUpIfRested() {
         if (stats.wakeUpIfRested(now.getAsLong())) {
+            failures.clear();
             restStore.saveRestUntilMillis(0L);
         }
     }

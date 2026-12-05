@@ -95,7 +95,7 @@ class DialogueAndSessionTest {
         World courtyard = new World(3200, 2700, GameConfig.COURTYARD_SPAWN_X, GameConfig.COURTYARD_SPAWN_Y,
             new WalkMask(4, 800, 675, new boolean[800 * 675]));
         World hall = createTestWorld();
-        GameSession session = StorySetup.createSession(courtyard, hall);
+        GameSession session = StorySetup.createSession(courtyard, hall, createTestWorld());
         Npc guide = session.findNearestInteractableNpc();
         assertNotNull(guide);
         assertEquals(GameConfig.GUIDE_SPRITE_PATH, guide.spritePath());
@@ -116,6 +116,38 @@ class DialogueAndSessionTest {
             session.changeWorld(courtyard, courtyard.spawnX(), courtyard.spawnY());
             assertEquals(guide, session.findNearestInteractableNpc());
         }
+    }
+
+    @Test
+    void guardExplainsAssignmentsInTheHall() {
+        World courtyard = createTestWorld();
+        World hall = new World(1600, 1520, GameConfig.HALL_SPAWN_X, GameConfig.HALL_SPAWN_Y,
+            new WalkMask(4, 400, 380, new boolean[400 * 380]));
+        GameSession session = StorySetup.createSession(courtyard, hall, createTestWorld());
+        assertEquals(GameConfig.GUIDE_SPRITE_PATH, session.npcs().get(0).spritePath());
+        session.changeWorld(hall, hall.spawnX(), hall.spawnY());
+        assertEquals(2, session.npcs().size());
+        Npc guard = session.findNearestInteractableNpc();
+        assertNotNull(guard);
+        assertEquals(GameConfig.GUARD_SPRITE_PATH, guard.spritePath());
+        assertTrue(session.inventory().hasItem("student_pass"));
+        assertTrue(session.startDialogue(guard));
+
+        session.advanceDialogue();
+        assertEquals(2, session.activeDialogue().availableChoices().size());
+        session.chooseDialogueOption(0);
+        assertTrue(session.hasFlag("intro_talked"));
+        assertEquals("explore_yard", session.questLog().get("intro_campus").currentStage().id());
+
+        session.changeWorld(courtyard, 200f, 200f);
+        assertFalse(session.isDialogueActive());
+        assertEquals(GameConfig.GUIDE_SPRITE_PATH, session.npcs().get(0).spritePath());
+        assertTrue(session.inventory().hasItem("student_pass"));
+        assertTrue(session.hasFlag("intro_talked"));
+        assertEquals(200f, session.player().x());
+        session.changeWorld(hall, hall.spawnX(), hall.spawnY());
+        assertEquals(2, session.npcs().size());
+        assertEquals(guard, session.findNearestInteractableNpc());
     }
 
     @Test

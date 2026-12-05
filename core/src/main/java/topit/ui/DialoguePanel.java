@@ -79,7 +79,7 @@ public class DialoguePanel extends Table {
         if (!choices.isEmpty()) {
             for (int i = 0; i < choices.size(); i++) {
                 final int choiceIndex = i;
-                TextButton choiceButton = new TextButton(choices.get(i).label(), skin, "choice");
+                TextButton choiceButton = new TextButton((i + 1) + ". " + choices.get(i).label(), skin, "choice");
                 choiceButton.padLeft(10f).padRight(10f);
                 choiceButton.addListener(new ClickListener() {
                     @Override

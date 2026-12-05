@@ -2,6 +2,7 @@ package topit.life;
 
 import org.junit.jupiter.api.Test;
 import topit.arcade.MiniGameKind;
+import topit.config.GameConfig;
 
 import java.util.Arrays;
 import java.util.List;
@@ -61,10 +62,17 @@ class StudentLifeTest {
     }
 
     @Test
-    void failedTaskCostsOneEnergyAndStaysActive() {
+    void onlyThirdFailureInSameTaskCostsHalfAHeart() {
         StudentLife life = newLife(fourTasks());
         assertEquals(StudentLife.TaskResult.FAILED, life.reportResult(MiniGameKind.BLOCKS, false));
-        assertEquals(4, life.stats().energy());
+        life.reportResult(MiniGameKind.BLOCKS, false);
+        life.reportResult(MiniGameKind.SNAKE, false);
+        assertEquals(5f, life.stats().energy());
+        assertEquals(2, life.failedAttempts(MiniGameKind.BLOCKS));
+        life.reportResult(MiniGameKind.BLOCKS, false);
+        assertEquals(4.5f, life.stats().energy());
+        assertEquals(0, life.failedAttempts(MiniGameKind.BLOCKS));
+        assertEquals(1, life.failedAttempts(MiniGameKind.SNAKE));
         assertEquals(50, life.stats().money());
         assertTrue(life.isTask(MiniGameKind.BLOCKS));
     }
@@ -79,9 +87,10 @@ class StudentLifeTest {
     }
 
     @Test
-    void fifthFailureLocksGameForThreeRealHoursEvenAfterRestart() {
+    void zeroHeartsStartRestEvenAfterRestart() {
         StudentLife life = newLife(fourTasks());
-        for (int i = 0; i < 4; i++) {
+        int limit = (int) (GameConfig.MAX_ENERGY / GameConfig.TASK_FAILURE_ENERGY_COST) * GameConfig.FAILURES_PER_PENALTY;
+        for (int i = 0; i < limit - 1; i++) {
             life.reportResult(MiniGameKind.BLOCKS, false);
         }
         assertEquals(StudentLife.TaskResult.EXHAUSTED, life.reportResult(MiniGameKind.BLOCKS, false));
@@ -99,6 +108,23 @@ class StudentLifeTest {
         assertEquals(StudentLife.Block.NONE, restarted.block());
         assertEquals(5, restarted.stats().energy());
         assertEquals(0L, savedRest);
+    }
+
+    @Test
+    void foodIsCappedAndRejectedPurchasesNeverChargeMoney() {
+        StudentStats stats = new StudentStats();
+        assertFalse(CofixFood.CROISSANT.buy(stats));
+        assertEquals(50, stats.money());
+        stats.rewardSuccess();
+        assertTrue(CofixFood.SANDWICH.buy(stats));
+        assertEquals(5f, stats.food());
+        assertEquals(105, stats.money());
+        assertFalse(CofixFood.COMBO.buy(stats));
+        stats.rewardSuccess();
+        assertFalse(stats.buyFood(206, 1f));
+        assertFalse(stats.buyFood(-10, 1f));
+        assertEquals(205, stats.money());
+        assertEquals(4.5f, stats.food());
     }
 
     @Test

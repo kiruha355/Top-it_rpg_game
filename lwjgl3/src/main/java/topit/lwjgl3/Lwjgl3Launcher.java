@@ -12,6 +12,7 @@ public class Lwjgl3Launcher {
         config.setWindowedMode(GameConfig.VIEWPORT_WIDTH, GameConfig.VIEWPORT_HEIGHT);
         config.useVsync(true);
         config.setForegroundFPS(GameConfig.FOREGROUND_FPS);
-        new Lwjgl3Application(new TopItGame(), config);
+        boolean firstDay = java.util.Arrays.asList(args).contains("--first-day");
+        new Lwjgl3Application(new TopItGame(firstDay), config);
     }
 }

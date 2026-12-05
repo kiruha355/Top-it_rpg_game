@@ -16,9 +16,16 @@ public final class GameConfig {
     public static final String COURTYARD_MAP_PATH = "maps/mai-courtyard.png";
     public static final String COURTYARD_WALK_MASK_PATH = "maps/mai-courtyard-walk.png";
     public static final String HALL_MAP_PATH = "maps/mai-hall.png";
+    public static final String HALL_FOREGROUND_PATH = "maps/mai-hall-foreground.png";
     public static final String HALL_WALK_MASK_PATH = "maps/mai-hall-walk.png";
+    public static final String COFIX_MAP_PATH = "maps/cofix.png";
+    public static final String COFIX_WALK_MASK_PATH = "maps/cofix-walk.png";
     public static final String STUDENT_SPRITE_PATH = "characters/student.png";
     public static final String GUIDE_SPRITE_PATH = "characters/guide.png";
+    public static final String GUARD_SPRITE_PATH = "characters/guard.png";
+    public static final String PROFESSOR_SPRITE_PATH = "characters/lecturer-moustache.png";
+    public static final String SCARF_LECTURER_SPRITE_PATH = "characters/lecturer-scarf.png";
+    public static final String LECTURER_SPRITE_PATH = "characters/lecturer.png";
     public static final String PIXEL_FONT_PATH = "fonts/pixel.fnt";
     public static final String ARCADE_CHAMBER_SPRITES_PATH = "arcade/chamber/actors.png";
     public static final String ARCADE_CHAMBER_SOUND_PATH = "arcade/chamber/pulse.wav";
@@ -39,11 +46,22 @@ public final class GameConfig {
     public static final float COFIX_PORCH_SLOPE = 171f / 298f;
     public static final float COFIX_PORCH_HALF_WIDTH = 52f;
     public static final float COFIX_PORCH_DEPTH = 48f;
-    public static final float HALL_SPAWN_X = 800f;
-    public static final float HALL_SPAWN_Y = 700f;
-    public static final float HALL_ARCADE_X = HALL_SPAWN_X + 52f;
-    public static final float HALL_ARCADE_Y = HALL_SPAWN_Y + 15f;
+    public static final float COFIX_SPAWN_X = 400f;
+    public static final float COFIX_SPAWN_Y = 58f;
+    public static final float COFIX_MAT_HALF_WIDTH = 40f;
+    public static final float COFIX_MAT_TOP = 72f;
+    public static final int COFIX_CHARACTER_SIZE = 64;
+    public static final int HALL_CHARACTER_SIZE = 56;
+    public static final float HALL_SPAWN_X = 626f;
+    public static final float HALL_SPAWN_Y = 366f;
+    public static final float HALL_ARCADE_X = 956f;
+    public static final float HALL_ARCADE_Y = 720f;
+    public static final float HALL_EXIT_TOP = 220f;
+    public static final float HALL_EXIT_SPACING = 270f;
+    public static final float HALL_EXIT_HALF_WIDTH = 104f;
     public static final float INTERACTION_ZONE_RADIUS = 80f;
+    public static final float HALL_GUARD_X = HALL_SPAWN_X - 76f;
+    public static final float HALL_GUARD_Y = HALL_SPAWN_Y - 4f;
 
     public static final int PLAYER_HALF_SIZE = 8;
     public static final int CHARACTER_SIZE = 32;
@@ -80,7 +98,7 @@ public final class GameConfig {
     public static final float UI_FONT_SCALE_DEFAULT = 2.0f;
     public static final float UI_FONT_SCALE_SMALL = 1.6f;
     public static final float UI_FONT_SCALE_SPEAKER = 2.2f;
-    public static final float UI_FONT_SCALE_HUD = 1.0f;
+    public static final float UI_FONT_SCALE_HUD = 2.0f;
 
     public static final float REAL_SECONDS_PER_GAME_MINUTE = 2f;
     public static final int MINUTES_PER_HOUR = 60;
@@ -93,7 +111,9 @@ public final class GameConfig {
     public static final int MAX_ENERGY = 5;
     public static final int TASK_REWARD_MONEY = 100;
     public static final float TASK_FOOD_COST = 0.5f;
-    public static final int TASK_FAILURE_ENERGY_COST = 1;
+    public static final int FAILURES_PER_PENALTY = 3;
+    public static final float TASK_FAILURE_ENERGY_COST = 0.5f;
+    public static final long FIRST_DAY_REST_MILLIS = 10_000L;
     public static final long REST_DURATION_MILLIS = 3L * 60L * 60L * 1000L;
     public static final int TASKS_PER_DAY = 3;
     public static final String LIFE_PREFERENCES_NAME = "topit-student-life";

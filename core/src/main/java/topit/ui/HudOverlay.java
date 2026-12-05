@@ -1,6 +1,7 @@
 package topit.ui;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
@@ -12,6 +13,7 @@ import com.badlogic.gdx.utils.Align;
 import java.util.List;
 import java.util.function.IntConsumer;
 import topit.config.GameConfig;
+import topit.arcade.MiniGameKind;
 import topit.game.GameSession;
 import topit.inventory.InventorySlot;
 import topit.life.StudentLife;
@@ -23,37 +25,40 @@ public class HudOverlay extends Table {
     private static final Color TIME_COLOR = Painter.rgb(245, 206, 102);
     private static final Color MONEY_COLOR = Painter.rgb(140, 226, 140);
     private static final Color FOOD_COLOR = Painter.rgb(250, 160, 90);
-    private static final Color ENERGY_COLOR = Painter.rgb(130, 196, 250);
 
     private final Skin skin;
     private final Table inventoryPanel;
     private final Table inventoryItemsTable;
     private final TextButton actionButton;
-    private final TextButton exitHallButton;
+    private final TextButton exitButton;
+    private final Table statsColumn = new Table();
     private final TextButton talkButton;
     private final DialoguePanel dialoguePanel;
     private final Table introPanel;
+    private final Table objectivePanel = new Table();
+    private final Label objective;
     private final Label timeLabel;
     private final Label moneyLabel;
     private final Label foodLabel;
-    private final Label energyLabel;
+    private final HeartBar hearts;
     private final Label centerMessage;
     private final Table centerPanel;
     private boolean inventoryOpen;
 
     public HudOverlay(
         Skin skin,
+        Texture pixel,
         Runnable onOpenDialogue,
         Runnable onAdvanceDialogue,
         IntConsumer onSelectChoice,
         Runnable onPrimaryAction,
-        Runnable onExitHall
+        Runnable onExit
     ) {
         this.skin = skin;
         setFillParent(true);
         pad(GameConfig.HUD_PADDING);
 
-        TextButton inventoryToggle = new TextButton("Рюкзак [I]", skin, "link");
+        TextButton inventoryToggle = createLink("Рюкзак [I]");
         inventoryToggle.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
@@ -61,12 +66,12 @@ public class HudOverlay extends Table {
             }
         });
 
-        exitHallButton = new TextButton("Во двор [Esc]", skin, "link");
-        exitHallButton.setVisible(false);
-        exitHallButton.addListener(new ClickListener() {
+        exitButton = createLink("Во двор [Esc]");
+        exitButton.setVisible(false);
+        exitButton.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                onExitHall.run();
+                onExit.run();
             }
         });
 
@@ -79,18 +84,14 @@ public class HudOverlay extends Table {
 
         Table leftColumn = new Table();
         leftColumn.add(inventoryToggle).left().row();
-        leftColumn.add(exitHallButton).left().row();
-        leftColumn.add(inventoryPanel).width(GameConfig.INVENTORY_PANEL_WIDTH).padTop(6f).left();
+        leftColumn.add(exitButton).left().row();
+        inventoryPanel.setWidth(GameConfig.INVENTORY_PANEL_WIDTH);
 
         timeLabel = new ShadowedLabel("", skin, "hud", TIME_COLOR);
         moneyLabel = new ShadowedLabel("", skin, "hud", MONEY_COLOR);
         foodLabel = new ShadowedLabel("", skin, "hud", FOOD_COLOR);
-        energyLabel = new ShadowedLabel("", skin, "hud", ENERGY_COLOR);
-        Table statsColumn = new Table();
-        statsColumn.add(timeLabel).right().row();
-        statsColumn.add(moneyLabel).right().row();
-        statsColumn.add(foodLabel).right().row();
-        statsColumn.add(energyLabel).right();
+        hearts = new HeartBar(pixel);
+        setCompactStats(false);
 
         Table topRow = new Table();
         topRow.add(leftColumn).top().left();
@@ -145,6 +146,36 @@ public class HudOverlay extends Table {
         add(topRow).growX().top().row();
         add(centerPanel).expand().row();
         add(bottomRow).growX().bottom();
+
+        objective = new Label("", skin, "small");
+        objective.setWrap(true);
+        objectivePanel.setBackground(skin.getDrawable("panel-dark"));
+        objectivePanel.pad(10);
+        objectivePanel.add(objective).growX();
+        objectivePanel.setVisible(false);
+        addActor(objectivePanel);
+        addActor(inventoryPanel);
+    }
+
+    public void setCompactStats(boolean compact) {
+        objectivePanel.setWidth(compact ? 330 : 425);
+        statsColumn.clearChildren();
+        if (compact) {
+            statsColumn.add(timeLabel).right().padRight(24);
+            statsColumn.add(foodLabel).right().row();
+            statsColumn.add(moneyLabel).right().padRight(24);
+        } else {
+            statsColumn.add(timeLabel).right().row();
+            statsColumn.add(moneyLabel).right().row();
+            statsColumn.add(foodLabel).right().row();
+        }
+        statsColumn.add(hearts).right();
+    }
+
+    private TextButton createLink(String title) {
+        TextButton link = new TextButton(title, skin, "link");
+        link.setLabel(new ShadowedLabel(title, link.getLabel().getStyle()));
+        return link;
     }
 
     public void toggleInventory() {
@@ -164,9 +195,23 @@ public class HudOverlay extends Table {
         introPanel.setVisible(false);
     }
 
-    public void refresh(GameSession session, StudentLife life, String actionLabel, boolean showExitHall, Npc target) {
-        refreshLife(life);
+    public void refresh(GameSession session, StudentLife life, String actionLabel, String exitLabel, Npc target) {
+        refreshLife(life, session.firstDay() != null);
+        boolean showObjective = session.firstDay() != null && !session.isDialogueActive() && !inventoryOpen;
+        objectivePanel.setVisible(showObjective);
+        if (showObjective) {
+            objective.setText(session.firstDay().objective());
+            objectivePanel.validate();
+            objectivePanel.setHeight(objectivePanel.getPrefHeight());
+            objectivePanel.setPosition(180, GameConfig.VIEWPORT_HEIGHT - 12 - objectivePanel.getHeight());
+        }
+        if (session.isDialogueActive() && inventoryOpen) toggleInventory();
         refreshInventory(session, life);
+        if (inventoryOpen) {
+            inventoryPanel.validate();
+            inventoryPanel.setHeight(inventoryPanel.getPrefHeight());
+            inventoryPanel.setPosition(12, GameConfig.VIEWPORT_HEIGHT - 78 - inventoryPanel.getHeight());
+        }
 
         boolean inDialogue = session.isDialogueActive();
         if (inDialogue) {
@@ -178,21 +223,22 @@ public class HudOverlay extends Table {
         if (showAction) {
             actionButton.setText(actionLabel);
         }
-        exitHallButton.setVisible(!inDialogue && showExitHall);
+        exitButton.setVisible(!inDialogue && exitLabel != null);
+        if (exitLabel != null) exitButton.setText(exitLabel);
         dialoguePanel.refresh(session.activeDialogue(), session.activeNpc());
     }
 
-    private void refreshLife(StudentLife life) {
+    private void refreshLife(StudentLife life, boolean firstDay) {
         timeLabel.setText("День " + life.clock().day() + "   " + life.clock().timeText());
         moneyLabel.setText(life.stats().money() + " руб.");
         foodLabel.setText("Еда " + amount(life.stats().food()) + " / " + amount(GameConfig.MAX_FOOD));
-        energyLabel.setText("Силы " + life.stats().energy() + " / " + GameConfig.MAX_ENERGY);
-        String message = centerMessageFor(life);
+        hearts.setHearts(life.stats().energy());
+        String message = firstDay && life.resting() ? "Передохни 10 секунд." : firstDay ? null : centerMessageFor(life);
         centerPanel.setVisible(message != null);
         centerMessage.setText(message == null ? "" : message);
     }
 
-    private static String amount(float value) {
+    static String amount(float value) {
         return value == Math.floor(value) ? Integer.toString((int) value) : Float.toString(value).replace('.', ',');
     }
 
@@ -211,7 +257,20 @@ public class HudOverlay extends Table {
             return;
         }
         inventoryItemsTable.clearChildren();
-        inventoryItemsTable.add(new Label("Задания", skin, "accent")).left().padBottom(4f).row();
+        if (session.firstDay() != null) {
+            inventoryItemsTable.add(new Label("Первый полёт", skin, "accent")).left().padBottom(4f).row();
+            Label next = new Label(session.firstDay().objective(), skin, "small");
+            next.setWrap(true);
+            inventoryItemsTable.add(next).width(GameConfig.INVENTORY_PANEL_WIDTH - 24).left().row();
+            for (MiniGameKind game : MiniGameKind.values()) {
+                if (session.firstDay().unlocked(game)) {
+                    String status = game == session.firstDay().activeGame() ? "В работе" : "Сдано";
+                    inventoryItemsTable.add(new Label(status + "   " + game.title(), skin, "small")).left().row();
+                }
+            }
+        } else {
+            inventoryItemsTable.add(new Label("Задания", skin, "accent")).left().padBottom(4f).row();
+        }
         for (StudyTask task : life.plan().activeTasks()) {
             inventoryItemsTable.add(new Label(task.title() + " (" + task.game().title() + ")", skin, "small")).left().padBottom(2f).row();
         }

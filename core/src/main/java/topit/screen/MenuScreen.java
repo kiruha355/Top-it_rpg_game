@@ -34,7 +34,7 @@ public class MenuScreen extends ScreenAdapter {
             new Container<>(titleShadow).padLeft(shadow).padTop(shadow),
             new Container<>(title).padRight(shadow).padBottom(shadow)
         );
-        TextButton play = new TextButton("Играть", skin, "menu");
+        TextButton play = new TextButton("Первый день", skin, "menu");
         play.getLabelCell().padBottom(GameConfig.MENU_BUTTON_LABEL_LIFT);
         play.addListener(new ClickListener() {
             @Override
@@ -44,7 +44,15 @@ public class MenuScreen extends ScreenAdapter {
         });
 
         root.add(titleStack).padBottom(GameConfig.MENU_TITLE_SPACING).row();
-        root.add(play).size(GameConfig.MENU_PLAY_BUTTON_WIDTH, GameConfig.MENU_PLAY_BUTTON_HEIGHT);
+        root.add(play).size(GameConfig.MENU_PLAY_BUTTON_WIDTH, GameConfig.MENU_PLAY_BUTTON_HEIGHT).row();
+        TextButton study = new TextButton("Учёба", skin);
+        study.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                Gdx.app.postRunnable(() -> game.startGame(false));
+            }
+        });
+        root.add(study).size(GameConfig.MENU_PLAY_BUTTON_WIDTH, 44).padTop(14);
         stage.addActor(root);
     }
 

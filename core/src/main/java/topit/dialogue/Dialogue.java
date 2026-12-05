@@ -19,6 +19,13 @@ public final class Dialogue {
         this.nodes = Collections.unmodifiableMap(new LinkedHashMap<>(nodes));
     }
 
+    public Dialogue withOpening(DialogueNode opening, DialogueNode response) {
+        Map<String, DialogueNode> extended = new LinkedHashMap<>(nodes);
+        extended.put(opening.id(), opening);
+        extended.put(response.id(), response);
+        return new Dialogue(id, opening.id(), extended);
+    }
+
     public String id() {
         return id;
     }

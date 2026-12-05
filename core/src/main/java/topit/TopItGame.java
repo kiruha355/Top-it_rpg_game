@@ -5,6 +5,7 @@ import com.badlogic.gdx.Screen;
 import java.util.HashMap;
 import java.util.Map;
 import topit.arcade.ArcadeScreen;
+import topit.arcade.MiniGameKind;
 import topit.assets.GameAssets;
 import topit.game.StorySetup;
 import topit.life.PreferencesRestStore;
@@ -19,6 +20,15 @@ public class TopItGame extends Game {
     private GameAssets assets;
     private GameScreen gameScreen;
     private StudentLife life;
+    private final boolean skipMenu;
+
+    public TopItGame() {
+        this(false);
+    }
+
+    public TopItGame(boolean skipMenu) {
+        this.skipMenu = skipMenu;
+    }
 
     @Override
     public void create() {
@@ -26,7 +36,8 @@ public class TopItGame extends Game {
         assets = new GameAssets();
         assets.loadAll();
         painter.attachFont(assets.pixelFont());
-        setScreen(new MenuScreen(this));
+        if (skipMenu) startGame();
+        else setScreen(new MenuScreen(this));
     }
 
     public Painter painter() {
@@ -38,18 +49,22 @@ public class TopItGame extends Game {
     }
 
     public void startGame() {
+        startGame(true);
+    }
+
+    public void startGame(boolean firstDay) {
         Screen current = getScreen();
-        life = new StudentLife(StorySetup.createCurriculum(), new PreferencesRestStore(), System::currentTimeMillis);
-        gameScreen = new GameScreen(this, life);
+        life = firstDay ? StudentLife.firstDay() : new StudentLife(StorySetup.createCurriculum(), new PreferencesRestStore(), System::currentTimeMillis);
+        gameScreen = new GameScreen(this, life, firstDay);
         setScreen(gameScreen);
         if (current != null) {
             current.dispose();
         }
     }
 
-    public void openArcade() {
+    public void openArcade(MiniGameKind direct) {
         if (getScreen() == gameScreen) {
-            setScreen(new ArcadeScreen(painter, assets, arcadeBestScores, life, this::returnFromArcade));
+            setScreen(new ArcadeScreen(painter, assets, arcadeBestScores, life, this::returnFromArcade, gameScreen.firstDay(), direct));
         }
     }
 

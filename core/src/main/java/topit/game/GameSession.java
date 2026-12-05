@@ -15,12 +15,14 @@ import topit.inventory.Inventory;
 import topit.inventory.Item;
 import topit.quest.QuestLog;
 import topit.world.Npc;
+import topit.life.StudentLife;
 import topit.world.Player;
 import topit.world.World;
 
 public class GameSession implements DialogueContext {
     private World world;
     private final Player player;
+    private final LostStone stone;
     private final Map<World, List<Npc>> npcsByWorld = new HashMap<>();
     private final Inventory inventory = new Inventory();
     private final QuestLog questLog = new QuestLog();
@@ -29,10 +31,28 @@ public class GameSession implements DialogueContext {
     private final Set<String> flags = new HashSet<>();
     private DialogueSession activeDialogue;
     private Npc activeNpc;
+    private FirstDay firstDay;
+
+    void startFirstDay(StudentLife life, World hall) {
+        firstDay = new FirstDay(this, life, hall);
+    }
+
+    public FirstDay firstDay() {
+        return firstDay;
+    }
+
+    boolean consumeFlag(String flag) {
+        return flags.remove(flag);
+    }
 
     public GameSession(World world) {
         this.world = Objects.requireNonNull(world, "world");
         this.player = new Player(world);
+        this.stone = new LostStone(world);
+    }
+
+    public LostStone stone() {
+        return stone;
     }
 
     public World world() {
@@ -110,10 +130,11 @@ public class GameSession implements DialogueContext {
         if (npc == null || isDialogueActive() || !npcs().contains(npc) || !npc.isNear(player)) {
             return false;
         }
-        Dialogue dialogue = dialogues.get(npc.dialogueId());
+        Dialogue dialogue = firstDay == null ? dialogues.get(npc.dialogueId()) : firstDay.dialogueFor(npc);
         if (dialogue == null) {
             return false;
         }
+        if (npc.id().equals("guide")) dialogue = stone.offerGift(this, dialogue);
         activeNpc = npc;
         activeDialogue = new DialogueSession(dialogue, this);
         return true;
