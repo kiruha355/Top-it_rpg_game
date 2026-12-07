@@ -8,7 +8,6 @@ import topit.arcade.ArcadeScreen;
 import topit.arcade.MiniGameKind;
 import topit.assets.GameAssets;
 import topit.game.StorySetup;
-import topit.life.PreferencesRestStore;
 import topit.life.StudentLife;
 import topit.screen.GameScreen;
 import topit.screen.MenuScreen;
@@ -54,7 +53,7 @@ public class TopItGame extends Game {
 
     public void startGame(boolean firstDay) {
         Screen current = getScreen();
-        life = firstDay ? StudentLife.firstDay() : new StudentLife(StorySetup.createCurriculum(), new PreferencesRestStore(), System::currentTimeMillis);
+        life = firstDay ? StudentLife.firstDay() : new StudentLife(StorySetup.createCurriculum());
         gameScreen = new GameScreen(this, life, firstDay);
         setScreen(gameScreen);
         if (current != null) {

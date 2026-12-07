@@ -233,7 +233,7 @@ public class HudOverlay extends Table {
         moneyLabel.setText(life.stats().money() + " руб.");
         foodLabel.setText("Еда " + amount(life.stats().food()) + " / " + amount(GameConfig.MAX_FOOD));
         hearts.setHearts(life.stats().energy());
-        String message = firstDay && life.resting() ? "Передохни 10 секунд." : firstDay ? null : centerMessageFor(life);
+        String message = firstDay && !life.resting() ? null : centerMessageFor(life);
         centerPanel.setVisible(message != null);
         centerMessage.setText(message == null ? "" : message);
     }
@@ -244,7 +244,7 @@ public class HudOverlay extends Table {
 
     private static String centerMessageFor(StudentLife life) {
         if (life.resting()) {
-            return "Нет сил. Играть можно после " + life.restUntilText();
+            return life.restText();
         }
         if (life.plan().allDone()) {
             return "Все зачёты, лабораторные и контрольные сданы!";

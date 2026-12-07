@@ -1,7 +1,6 @@
 package topit.game;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import topit.arcade.MiniGameKind;
 import topit.dialogue.Dialogue;
@@ -51,7 +50,7 @@ public final class FirstDay {
     private final World hall;
     private final Quest quest;
     private final StudentLife life;
-    private final EnumSet<MiniGameKind> unlocked = EnumSet.noneOf(MiniGameKind.class);
+    private boolean accepted;
     private final GameSession session;
 
     FirstDay(GameSession session, StudentLife life, World hall) {
@@ -80,13 +79,24 @@ public final class FirstDay {
         return quest.status() == QuestStatus.COMPLETED;
     }
 
+    public int completedCount() {
+        return Math.max(0, quest.currentStageIndex() - 1);
+    }
+
     public boolean unlocked(MiniGameKind kind) {
-        return unlocked.contains(kind);
+        for (int i = 0; i < completedCount(); i++) {
+            if (TRIALS.get(i).game() == kind) return true;
+        }
+        return activeGame() == kind;
     }
 
     public MiniGameKind activeGame() {
-        Trial trial = current();
-        return trial != null && unlocked(trial.game()) ? trial.game() : null;
+        return accepted && current() != null ? current().game() : null;
+    }
+
+    public boolean lunchBreak() {
+        return current() != null && current().game() == MiniGameKind.RHYTHM
+            && life.stats().food() <= GameConfig.MAX_FOOD - 2 * GameConfig.TASK_FOOD_COST;
     }
 
     public String objective() {
@@ -99,6 +109,7 @@ public final class FirstDay {
         if (current() == null) return "Выйди во двор [Esc] и поговори со студенткой.";
         if (session.world() == hall && towardsCafe()) return "Выйди во двор [Esc] и найди Cofix в доме № 7.";
         if (session.world() != hall && !towardsCafe()) return "Выйди во двор [Esc] и вернись в ГУК.";
+        if (lunchBreak()) return "Обед в Cofix. Подойди к кассе справа и купи еду [E].";
         if (activeGame() != null) return goal() + " Поговори с тем же персонажем для повтора.";
         return switch (current().game()) {
             case SNAKE -> "Покажи студенческий охраннику у турникетов [E].";
@@ -115,7 +126,7 @@ public final class FirstDay {
         if (current() == null) return "Забери допуск у студентки во дворе.";
         return switch (current().game()) {
             case BLOCKS -> "Найди профессора у большой лестницы.";
-            case RHYTHM -> "Преподавательница ждёт тебя в Cofix.";
+            case RHYTHM -> lunchBreak() ? "Зайди на обед в Cofix." : "Преподавательница ждёт тебя в Cofix.";
             case PLATFORM -> "Подойди к преподавателю у витрины.";
             case CHAMBER -> "Вернись к профессору в ГУК.";
             case SNAKE -> "Покажи студенческий охраннику.";
@@ -127,7 +138,7 @@ public final class FirstDay {
     }
 
     public String targetId() {
-        if (finished()) return "";
+        if (finished() || lunchBreak()) return "";
         return current() == null ? "guide" : current().npc();
     }
 
@@ -139,26 +150,33 @@ public final class FirstDay {
         if (!targetId().equals(npc.id())) {
             return Dialogue.singlePage("hint", speaker, objective());
         }
-        if (quest.currentStageIndex() == 0) {
-            return Dialogue.builder("meet")
-                .addNode(DialogueNode.builder("start")
-                    .addLine(speaker, "Привет! Сегодня набирают первокурсников в лётную группу. Хочешь попробовать?")
-                    .addChoice(DialogueChoice.builder("Как пройти отбор?").nextNode("directions").build())
-                    .addChoice(DialogueChoice.builder("Позже").build()).build())
-                .addNode(DialogueNode.builder("directions")
-                    .addLine(speaker, "Нужно пройти пять испытаний. Начни с охранника в ГУКе. Подойди к синим дверям за нами и нажми E.")
-                    .addLine(speaker, "Студенческий уже в рюкзаке. Когда сдашь последнее испытание, приходи ко мне за допуском.")
-                    .addEffect(DialogueEffect.builder().advanceQuest(QUEST).build()).build())
-                .build();
-        }
-        if (current() == null) {
-            return Dialogue.builder("finish")
-                .addNode(DialogueNode.builder("start")
-                    .addLine(speaker, "Все пять испытаний сданы! Держи допуск к полётам. Завтра встречаемся у самолёта.")
-                    .addEffect(DialogueEffect.builder().giveItem(BADGE).completeQuest(QUEST).build()).build())
-                .build();
-        }
-        Trial trial = current();
+        if (quest.currentStageIndex() == 0) return introduction(speaker);
+        if (current() == null) return award(speaker);
+        return briefing(speaker, current());
+    }
+
+    private Dialogue introduction(String speaker) {
+        return Dialogue.builder("meet")
+            .addNode(DialogueNode.builder("start")
+                .addLine(speaker, "Привет! Сегодня набирают первокурсников в лётную группу. Хочешь попробовать?")
+                .addChoice(DialogueChoice.builder("Как пройти отбор?").nextNode("directions").build())
+                .addChoice(DialogueChoice.builder("Позже").build()).build())
+            .addNode(DialogueNode.builder("directions")
+                .addLine(speaker, "Нужно пройти пять испытаний. Начни с охранника в ГУКе. Подойди к синим дверям за нами и нажми E.")
+                .addLine(speaker, "Студенческий уже в рюкзаке. Когда сдашь последнее испытание, приходи ко мне за допуском.")
+                .addEffect(DialogueEffect.builder().advanceQuest(QUEST).build()).build())
+            .build();
+    }
+
+    private Dialogue award(String speaker) {
+        return Dialogue.builder("finish")
+            .addNode(DialogueNode.builder("start")
+                .addLine(speaker, "Все пять испытаний сданы! Держи допуск к полётам. Завтра встречаемся у самолёта.")
+                .addEffect(DialogueEffect.builder().giveItem(BADGE).completeQuest(QUEST).build()).build())
+            .build();
+    }
+
+    private Dialogue briefing(String speaker, Trial trial) {
         return Dialogue.builder("trial")
             .addNode(DialogueNode.builder("start")
                 .addLine(speaker, trial.briefing())
@@ -170,7 +188,7 @@ public final class FirstDay {
 
     public MiniGameKind takeLaunch() {
         if (!session.consumeFlag(LAUNCH) || current() == null) return null;
-        unlocked.add(current().game());
+        accepted = true;
         return current().game();
     }
 
@@ -183,6 +201,7 @@ public final class FirstDay {
         if (game == null || game != activeGame()) return false;
         life.rewardTask(game);
         life.clock().advance(90 * GameConfig.REAL_SECONDS_PER_GAME_MINUTE);
+        accepted = false;
         quest.advance();
         return true;
     }

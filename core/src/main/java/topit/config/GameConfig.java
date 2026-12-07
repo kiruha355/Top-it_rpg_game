@@ -110,13 +110,11 @@ public final class GameConfig {
     public static final float MAX_FOOD = 5f;
     public static final int MAX_ENERGY = 5;
     public static final int TASK_REWARD_MONEY = 100;
-    public static final float TASK_FOOD_COST = 0.5f;
+    public static final float TASK_FOOD_COST = 1f;
     public static final int FAILURES_PER_PENALTY = 3;
     public static final float TASK_FAILURE_ENERGY_COST = 0.5f;
-    public static final long FIRST_DAY_REST_MILLIS = 10_000L;
-    public static final long REST_DURATION_MILLIS = 3L * 60L * 60L * 1000L;
+    public static final int REST_SECONDS = 10;
     public static final int TASKS_PER_DAY = 3;
-    public static final String LIFE_PREFERENCES_NAME = "topit-student-life";
 
     private GameConfig() {
     }

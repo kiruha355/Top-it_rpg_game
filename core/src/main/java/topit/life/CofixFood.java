@@ -1,9 +1,9 @@
 package topit.life;
 
 public enum CofixFood {
-    CROISSANT("Круассан", 25, 0.5f),
-    SANDWICH("Сэндвич", 45, 1f),
-    COMBO("Сэндвич и круассан", 60, 1.5f);
+    CROISSANT("Круассан", 25, 1f),
+    SANDWICH("Сэндвич", 45, 2f),
+    COMBO("Сэндвич и круассан", 60, 3f);
 
     public final String title;
     public final int price;

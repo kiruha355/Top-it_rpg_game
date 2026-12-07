@@ -11,7 +11,6 @@ public final class StudentStats {
     private int money = START_MONEY;
     private float food = MAX_FOOD;
     private float energy = MAX_ENERGY;
-    private long restUntilMillis;
 
     public int money() {
         return money;
@@ -25,14 +24,6 @@ public final class StudentStats {
         return energy;
     }
 
-    public long restUntilMillis() {
-        return restUntilMillis;
-    }
-
-    public boolean resting(long nowMillis) {
-        return energy == 0 && nowMillis < restUntilMillis;
-    }
-
     public boolean hungry() {
         return food < TASK_FOOD_COST;
     }
@@ -42,26 +33,12 @@ public final class StudentStats {
         food = Math.max(0f, food - TASK_FOOD_COST);
     }
 
-    void punishFailure(long nowMillis, long restDuration) {
+    void punishFailure() {
         energy = Math.max(0, energy - TASK_FAILURE_ENERGY_COST);
-        if (energy == 0) {
-            restUntilMillis = nowMillis + restDuration;
-        }
     }
 
-    public boolean wakeUpIfRested(long nowMillis) {
-        if (energy == 0 && nowMillis >= restUntilMillis) {
-            energy = MAX_ENERGY;
-            restUntilMillis = 0L;
-            return true;
-        }
-        return false;
-    }
-
-    public void sleepAtHome() {
-        if (energy > 0) {
-            energy = MAX_ENERGY;
-        }
+    void restoreEnergy() {
+        energy = MAX_ENERGY;
     }
 
     public boolean buyFood(int price, float amount) {
@@ -71,12 +48,5 @@ public final class StudentStats {
         money -= price;
         food = Math.min(MAX_FOOD, food + amount);
         return true;
-    }
-
-    public void continueRest(long savedRestUntilMillis) {
-        if (savedRestUntilMillis > 0L) {
-            energy = 0;
-            restUntilMillis = savedRestUntilMillis;
-        }
     }
 }

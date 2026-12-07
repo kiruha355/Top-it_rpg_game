@@ -1,13 +1,8 @@
 package topit.life;
 
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.EnumMap;
 import java.util.List;
 import topit.config.GameConfig;
-import java.util.Objects;
-import java.util.function.LongSupplier;
 import topit.arcade.MiniGameKind;
 
 public final class StudentLife {
@@ -16,49 +11,43 @@ public final class StudentLife {
     public enum Block { NONE, RESTING, HUNGRY }
 
     private final EnumMap<MiniGameKind, Integer> failures = new EnumMap<>(MiniGameKind.class);
-    private final long restDuration;
     private final GameClock clock = new GameClock();
     private final StudentStats stats = new StudentStats();
     private final StudyPlan plan;
-    private final RestStore restStore;
-    private final LongSupplier now;
+    private float restSeconds;
 
-    public StudentLife(List<StudyTask> curriculum, RestStore restStore, LongSupplier now) {
-        this(curriculum, restStore, now, GameConfig.REST_DURATION_MILLIS);
-    }
-
-    private StudentLife(List<StudyTask> curriculum, RestStore restStore, LongSupplier now, long restDuration) {
-        this.restDuration = restDuration;
-        this.plan = new StudyPlan(curriculum);
-        this.restStore = Objects.requireNonNull(restStore, "restStore");
-        this.now = Objects.requireNonNull(now, "now");
+    public StudentLife(List<StudyTask> curriculum) {
+        plan = new StudyPlan(curriculum);
         plan.releaseNextDay();
-        stats.continueRest(restStore.loadRestUntilMillis());
-        wakeUpIfRested();
     }
 
     public static StudentLife firstDay() {
-        return new StudentLife(List.of(), new RestStore() {
-            public long loadRestUntilMillis() { return 0L; }
-            public void saveRestUntilMillis(long value) {}
-        }, System::currentTimeMillis, GameConfig.FIRST_DAY_REST_MILLIS);
+        return new StudentLife(List.of());
     }
 
-    public void update(float realSeconds) {
-        wakeUpIfRested();
-        if (resting() || plan.allDone()) {
-            return;
+    public void update(float seconds) {
+        if (resting()) {
+            recover(seconds);
+        } else if (!plan.allDone()) {
+            clock.advance(seconds);
+            if (clock.dayOver()) startNextDay();
         }
-        clock.advance(realSeconds);
-        if (clock.dayOver()) {
-            startNextDay();
-        }
+    }
+
+    public void recover(float seconds) {
+        if (!resting()) return;
+        restSeconds = Math.max(0, restSeconds - seconds);
+        if (!resting()) stats.restoreEnergy();
+    }
+
+    public boolean canEndDay() {
+        return !resting() && plan.activeTasks().isEmpty() && plan.upcomingCount() > 0;
     }
 
     public void startNextDay() {
+        if (!canEndDay() && !clock.dayOver()) return;
         clock.startNextDay();
-        failures.clear();
-        stats.sleepAtHome();
+        stats.restoreEnergy();
         plan.releaseNextDay();
     }
 
@@ -100,26 +89,18 @@ public final class StudentLife {
         int attempts = failures.merge(game, 1, Integer::sum);
         if (attempts < GameConfig.FAILURES_PER_PENALTY) return TaskResult.FAILED;
         failures.remove(game);
-        stats.punishFailure(now.getAsLong(), restDuration);
-        if (resting()) {
-            restStore.saveRestUntilMillis(stats.restUntilMillis());
-            return TaskResult.EXHAUSTED;
-        }
-        return TaskResult.FAILED;
+        stats.punishFailure();
+        if (stats.energy() > 0) return TaskResult.FAILED;
+        restSeconds = GameConfig.REST_SECONDS;
+        return TaskResult.EXHAUSTED;
     }
 
     public boolean resting() {
-        return stats.resting(now.getAsLong());
+        return restSeconds > 0;
     }
 
-    public long restUntilMillis() {
-        return stats.restUntilMillis();
-    }
-
-    public String restUntilText() {
-        return Instant.ofEpochMilli(stats.restUntilMillis())
-            .atZone(ZoneId.systemDefault())
-            .format(DateTimeFormatter.ofPattern("HH:mm"));
+    public String restText() {
+        return "Отдых. Осталось " + (int) Math.ceil(restSeconds) + " сек.";
     }
 
     public GameClock clock() {
@@ -132,12 +113,5 @@ public final class StudentLife {
 
     public StudyPlan plan() {
         return plan;
-    }
-
-    private void wakeUpIfRested() {
-        if (stats.wakeUpIfRested(now.getAsLong())) {
-            failures.clear();
-            restStore.saveRestUntilMillis(0L);
-        }
     }
 }

@@ -62,6 +62,12 @@ class FirstDayTest {
         play(hall, "guard", MiniGameKind.SNAKE);
         play(hall, "professor", MiniGameKind.BLOCKS);
         assertTrue(day.towardsCafe());
+        assertTrue(day.lunchBreak());
+        talk(cafe, "scarf_lecturer");
+        assertNull(day.takeLaunch());
+        assertFalse(day.unlocked(MiniGameKind.RHYTHM));
+        assertTrue(topit.life.CofixFood.CROISSANT.buy(life.stats()));
+        assertFalse(day.lunchBreak());
         play(cafe, "scarf_lecturer", MiniGameKind.RHYTHM);
         play(cafe, "lecturer", MiniGameKind.PLATFORM);
         assertFalse(day.towardsCafe());
@@ -74,7 +80,7 @@ class FirstDayTest {
         talk(yard, "guide");
         assertEquals(1, session.inventory().countOf("flight_badge"));
         assertTrue(session.questLog().activeQuests().isEmpty());
-        assertEquals(550, life.stats().money());
+        assertEquals(525, life.stats().money());
         assertEquals(1, life.clock().day());
         assertEquals("16:30", life.clock().timeText());
     }

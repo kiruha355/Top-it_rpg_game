@@ -13,6 +13,16 @@ public enum MiniGameKind {
         this.title = title;
     }
 
+    public String studyGoal() {
+        return switch (this) {
+            case SNAKE -> "Собери 12 меток.";
+            case BLOCKS -> "Заполни 8 линий.";
+            case CHAMBER -> "Пройди все комнаты.";
+            case PLATFORM -> "Доберись до флага.";
+            case RHYTHM -> "Закончи с точностью от 70%.";
+        };
+    }
+
     public String title() {
         return title;
     }

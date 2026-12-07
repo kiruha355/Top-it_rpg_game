@@ -12,27 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StudentLifeTest {
-    private static final long HOUR = 60L * 60L * 1000L;
-
-    private long now = 1_000L;
-    private long savedRest;
-
-    private final RestStore store = new RestStore() {
-        @Override
-        public long loadRestUntilMillis() {
-            return savedRest;
-        }
-
-        @Override
-        public void saveRestUntilMillis(long restUntilMillis) {
-            savedRest = restUntilMillis;
-        }
-    };
-
-    private StudentLife newLife(List<StudyTask> curriculum) {
-        return new StudentLife(curriculum, store, () -> now);
-    }
-
     private static List<StudyTask> fourTasks() {
         return Arrays.asList(
             new StudyTask("Лабораторная работа №1", MiniGameKind.SNAKE),
@@ -44,7 +23,7 @@ class StudentLifeTest {
 
     @Test
     void startsWithFiftyRublesFullFoodAndEnergyAndThreeTasks() {
-        StudentLife life = newLife(fourTasks());
+        StudentLife life = new StudentLife(fourTasks());
         assertEquals(50, life.stats().money());
         assertEquals(5f, life.stats().food());
         assertEquals(5, life.stats().energy());
@@ -52,18 +31,18 @@ class StudentLifeTest {
     }
 
     @Test
-    void passedTaskPaysHundredAndCostsHalfFood() {
-        StudentLife life = newLife(fourTasks());
+    void passedTaskPaysHundredAndCostsOneFood() {
+        StudentLife life = new StudentLife(fourTasks());
         assertEquals(StudentLife.TaskResult.PASSED, life.reportResult(MiniGameKind.SNAKE, true));
         assertEquals(150, life.stats().money());
-        assertEquals(4.5f, life.stats().food());
+        assertEquals(4f, life.stats().food());
         assertEquals(5, life.stats().energy());
         assertFalse(life.isTask(MiniGameKind.SNAKE));
     }
 
     @Test
     void onlyThirdFailureInSameTaskCostsHalfAHeart() {
-        StudentLife life = newLife(fourTasks());
+        StudentLife life = new StudentLife(fourTasks());
         assertEquals(StudentLife.TaskResult.FAILED, life.reportResult(MiniGameKind.BLOCKS, false));
         life.reportResult(MiniGameKind.BLOCKS, false);
         life.reportResult(MiniGameKind.SNAKE, false);
@@ -79,7 +58,7 @@ class StudentLifeTest {
 
     @Test
     void gameOutsideTodaysTasksChangesNothing() {
-        StudentLife life = newLife(fourTasks());
+        StudentLife life = new StudentLife(fourTasks());
         assertEquals(StudentLife.TaskResult.FREE_PLAY, life.reportResult(MiniGameKind.CHAMBER, false));
         assertEquals(StudentLife.TaskResult.FREE_PLAY, life.reportResult(MiniGameKind.RHYTHM, true));
         assertEquals(5, life.stats().energy());
@@ -87,27 +66,35 @@ class StudentLifeTest {
     }
 
     @Test
-    void zeroHeartsStartRestEvenAfterRestart() {
-        StudentLife life = newLife(fourTasks());
+    void zeroHeartsRecoverAfterTenSeconds() {
+        StudentLife life = new StudentLife(fourTasks());
         int limit = (int) (GameConfig.MAX_ENERGY / GameConfig.TASK_FAILURE_ENERGY_COST) * GameConfig.FAILURES_PER_PENALTY;
         for (int i = 0; i < limit - 1; i++) {
             life.reportResult(MiniGameKind.BLOCKS, false);
         }
         assertEquals(StudentLife.TaskResult.EXHAUSTED, life.reportResult(MiniGameKind.BLOCKS, false));
         assertEquals(StudentLife.Block.RESTING, life.block());
-        assertEquals(now + 3 * HOUR, savedRest);
+        String timeBefore = life.clock().timeText();
+        life.update(9f);
+        assertTrue(life.resting());
+        life.update(1f);
+        assertEquals(timeBefore, life.clock().timeText());
+        assertEquals(StudentLife.Block.NONE, life.block());
+        assertEquals(5, life.stats().energy());
+    }
 
-        StudentLife restarted = newLife(fourTasks());
-        assertEquals(StudentLife.Block.RESTING, restarted.block());
-        String timeBefore = restarted.clock().timeText();
-        restarted.update(60f);
-        assertEquals(timeBefore, restarted.clock().timeText());
-
-        now += 3 * HOUR;
-        restarted.update(0f);
-        assertEquals(StudentLife.Block.NONE, restarted.block());
-        assertEquals(5, restarted.stats().energy());
-        assertEquals(0L, savedRest);
+    @Test
+    void onlyCompletedStudyDaysCanBeSkipped() {
+        StudentLife life = new StudentLife(fourTasks());
+        life.startNextDay();
+        assertEquals(1, life.clock().day());
+        for (StudyTask task : List.copyOf(life.plan().activeTasks())) life.reportResult(task.game(), true);
+        assertTrue(life.canEndDay());
+        life.startNextDay();
+        assertEquals(2, life.clock().day());
+        assertFalse(life.canEndDay());
+        assertTrue(life.isTask(MiniGameKind.RHYTHM));
+        assertFalse(StudentLife.firstDay().canEndDay());
     }
 
     @Test
@@ -124,7 +111,7 @@ class StudentLifeTest {
         assertFalse(stats.buyFood(206, 1f));
         assertFalse(stats.buyFood(-10, 1f));
         assertEquals(205, stats.money());
-        assertEquals(4.5f, stats.food());
+        assertEquals(4f, stats.food());
     }
 
     @Test
@@ -142,7 +129,7 @@ class StudentLifeTest {
 
     @Test
     void unfinishedTasksCarryOverAndNewOnesArriveNextDay() {
-        StudentLife life = newLife(fourTasks());
+        StudentLife life = new StudentLife(fourTasks());
         life.reportResult(MiniGameKind.SNAKE, true);
         life.reportResult(MiniGameKind.BLOCKS, false);
         life.update(30f * 60f);
@@ -156,7 +143,7 @@ class StudentLifeTest {
 
     @Test
     void gameIsWonWhenEveryTaskIsPassed() {
-        StudentLife life = newLife(fourTasks());
+        StudentLife life = new StudentLife(fourTasks());
         life.reportResult(MiniGameKind.SNAKE, true);
         life.reportResult(MiniGameKind.BLOCKS, true);
         life.reportResult(MiniGameKind.PLATFORM, true);
