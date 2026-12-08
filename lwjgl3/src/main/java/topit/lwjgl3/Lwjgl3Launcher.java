@@ -3,14 +3,15 @@ package topit.lwjgl3;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import topit.TopItGame;
+import topit.config.GameConfig;
 
 public class Lwjgl3Launcher {
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
-        config.setTitle("Топ топ айти");
-        config.setWindowedMode(TopItGame.WIDTH, TopItGame.HEIGHT);
+        config.setTitle(GameConfig.GAME_TITLE);
+        config.setWindowedMode(GameConfig.VIEWPORT_WIDTH, GameConfig.VIEWPORT_HEIGHT);
         config.useVsync(true);
-        config.setForegroundFPS(60);
+        config.setForegroundFPS(GameConfig.FOREGROUND_FPS);
         new Lwjgl3Application(new TopItGame(), config);
     }
 }
