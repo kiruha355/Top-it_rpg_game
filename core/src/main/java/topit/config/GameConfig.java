@@ -1,0 +1,58 @@
+package topit.config;
+
+public final class GameConfig {
+    public static final String GAME_TITLE = "Топ топ айти";
+    public static final int VIEWPORT_WIDTH = 800;
+    public static final int VIEWPORT_HEIGHT = 556;
+    public static final int FOREGROUND_FPS = 60;
+    public static final float MAX_FRAME_DELTA = 0.05f;
+
+    public static final String COURTYARD_MAP_PATH = "maps/mai-courtyard.png";
+    public static final String COURTYARD_WALK_MASK_PATH = "maps/mai-courtyard-walk.png";
+    public static final String PIXEL_FONT_PATH = "fonts/pixel.fnt";
+    public static final int WALK_MASK_CELL_SIZE = 4;
+    public static final int ALPHA_WALKABLE_THRESHOLD = 127;
+
+    public static final float COURTYARD_SPAWN_X = 1088f;
+    public static final float COURTYARD_SPAWN_Y = 2024f;
+    public static final float DEFAULT_NPC_X = 1330f;
+    public static final float DEFAULT_NPC_Y = 2080f;
+
+    public static final int PLAYER_HALF_SIZE = 8;
+    public static final float PLAYER_SPEED = 190f;
+
+    public static final int NPC_SIZE = 20;
+    public static final int NPC_BORDER_THICKNESS = 2;
+    public static final float NPC_INTERACTION_RADIUS = 100f;
+    public static final int DEFAULT_NPC_COLOR_RGB = 0x77BBDC;
+
+    public static final float GREETING_FONT_SCALE = 1.6f;
+    public static final int GREETING_PADDING_X = 10;
+    public static final int GREETING_PADDING_Y = 6;
+    public static final int GREETING_OFFSET_Y = 18;
+    public static final int GREETING_BORDER = 2;
+
+    public static final float MENU_TITLE_SCALE = 5.0f;
+    public static final float MENU_PLAY_BUTTON_WIDTH = 280f;
+    public static final float MENU_PLAY_BUTTON_HEIGHT = 52f;
+    public static final float MENU_TITLE_SPACING = 36f;
+
+    public static final float HUD_PADDING = 12f;
+    public static final float HUD_ACTION_BUTTON_WIDTH = 180f;
+    public static final float HUD_ACTION_BUTTON_HEIGHT = 44f;
+    public static final float HUD_INVENTORY_BUTTON_WIDTH = 156f;
+    public static final float HUD_INVENTORY_BUTTON_HEIGHT = 38f;
+    public static final float DIALOGUE_PANEL_HEIGHT = 156f;
+    public static final float DIALOGUE_PORTRAIT_SIZE = 64f;
+    public static final float DIALOGUE_NEXT_BUTTON_WIDTH = 160f;
+    public static final float DIALOGUE_NEXT_BUTTON_HEIGHT = 38f;
+    public static final float INVENTORY_PANEL_WIDTH = 340f;
+    public static final float QUEST_PANEL_MAX_WIDTH = 340f;
+
+    public static final float UI_FONT_SCALE_DEFAULT = 2.0f;
+    public static final float UI_FONT_SCALE_SMALL = 1.6f;
+    public static final float UI_FONT_SCALE_SPEAKER = 2.2f;
+
+    private GameConfig() {
+    }
+}

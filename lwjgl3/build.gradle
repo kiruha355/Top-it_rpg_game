@@ -25,6 +25,13 @@ tasks.register('generateCourtyardMap', JavaExec) {
     systemProperty 'java.awt.headless', 'true'
 }
 
+tasks.register('generatePixelFont', JavaExec) {
+    classpath = sourceSets.tools.runtimeClasspath
+    mainClass = 'topit.tools.PixelFontGenerator'
+    workingDir = rootProject.projectDir
+    systemProperty 'java.awt.headless', 'true'
+}
+
 tasks.named('run') {
     workingDir = rootProject.file('assets')
     if (System.getProperty('os.name').toLowerCase().contains('mac')) {
