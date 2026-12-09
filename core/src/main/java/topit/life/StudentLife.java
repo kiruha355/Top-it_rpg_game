@@ -21,6 +21,39 @@ public final class StudentLife {
         plan.releaseNextDay();
     }
 
+    public static final class Progress {
+        int day, minute, money;
+        float food, energy, rest;
+        int[] completed;
+        int[] attempts;
+    }
+
+    public Progress progress() {
+        Progress p = new Progress();
+        p.day = clock.day();
+        p.minute = clock.minuteOfDay();
+        p.money = stats.money();
+        p.food = stats.food();
+        p.energy = stats.energy();
+        p.rest = restSeconds;
+        p.completed = plan.completedIds();
+        p.attempts = new int[MiniGameKind.values().length];
+        for (MiniGameKind game : MiniGameKind.values()) p.attempts[game.ordinal()] = failedAttempts(game);
+        return p;
+    }
+
+    public void restore(Progress p) {
+        clock.restore(p.day, p.minute);
+        stats.restore(p.money, p.food, p.energy);
+        restSeconds = Math.min(GameConfig.REST_SECONDS, p.rest);
+        if (stats.energy() == 0 && !resting()) stats.restoreEnergy();
+        plan.restore(clock.day(), p.completed);
+        for (MiniGameKind game : MiniGameKind.values()) {
+            int index = game.ordinal();
+            if (index < p.attempts.length) failures.put(game, p.attempts[index]);
+        }
+    }
+
     public static StudentLife firstDay() {
         return new StudentLife(List.of());
     }

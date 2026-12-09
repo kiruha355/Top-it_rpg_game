@@ -36,6 +36,34 @@ class FirstDayTest {
         }
     }
 
+    private GameSession reload(StudentLife restored) {
+        String data = CampusSave.capture(session, life, yard, hall).encode();
+        GameSession next = StorySetup.createSession(yard, hall, cafe, restored);
+        CampusSave.decode(data).restore(next, restored, yard, hall, cafe);
+        return next;
+    }
+
+    @Test
+    void restoresStoneCurrentTrialAndHealth() {
+        session.player().setPosition(LostStone.X, LostStone.Y);
+        assertTrue(session.stone().collect(session));
+        talk(yard, "guide");
+        session.chooseDialogueOption(1);
+        session.chooseDialogueOption(0);
+        read();
+        talk(hall, "guard");
+        session.chooseDialogueOption(0);
+        day.takeLaunch();
+        for (int i = 0; i < 4; i++) day.fail(MiniGameKind.SNAKE);
+        StudentLife restored = StudentLife.firstDay();
+        GameSession next = reload(restored);
+        assertTrue(next.hasItem("stone"));
+        assertFalse(next.stone().visible(yard));
+        assertEquals(MiniGameKind.SNAKE, next.firstDay().activeGame());
+        assertEquals(4.5f, restored.stats().energy());
+        assertEquals(1, restored.failedAttempts(MiniGameKind.SNAKE));
+    }
+
     private void enroll() {
         talk(yard, "guide");
         session.chooseDialogueOption(0);
@@ -80,6 +108,9 @@ class FirstDayTest {
         talk(yard, "guide");
         assertEquals(1, session.inventory().countOf("flight_badge"));
         assertTrue(session.questLog().activeQuests().isEmpty());
+        GameSession next = reload(StudentLife.firstDay());
+        assertTrue(next.firstDay().finished());
+        assertEquals(1, next.inventory().countOf("flight_badge"));
         assertEquals(525, life.stats().money());
         assertEquals(1, life.clock().day());
         assertEquals("16:30", life.clock().timeText());

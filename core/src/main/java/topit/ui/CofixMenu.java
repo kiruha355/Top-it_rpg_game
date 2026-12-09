@@ -15,10 +15,12 @@ import topit.life.StudentStats;
 
 public final class CofixMenu extends Table {
     private final StudentStats stats;
+    private final Runnable purchased;
     private final Label message;
     private final CofixFood[] foods = CofixFood.values();
 
-    public CofixMenu(Skin skin, StudentStats stats) {
+    public CofixMenu(Skin skin, StudentStats stats, Runnable purchased) {
+        this.purchased = purchased;
         this.stats = stats;
         setFillParent(true);
         setTouchable(Touchable.enabled);
@@ -67,6 +69,7 @@ public final class CofixMenu extends Table {
     private void purchase(CofixFood item) {
         float before = stats.food();
         if (item.buy(stats)) {
+            purchased.run();
             message.setText(item.title + "   -" + item.price + " руб.   +" + HudOverlay.amount(stats.food() - before) + " еды");
         } else {
             message.setText(before >= GameConfig.MAX_FOOD ? "Ты уже сыт. Деньги остались у тебя." : "Не хватает денег.");

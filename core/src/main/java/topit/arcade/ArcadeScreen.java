@@ -70,6 +70,7 @@ public final class ArcadeScreen extends ScreenAdapter {
     private final Painter painter;
     private final HeartBar hearts;
     private final Runnable leave;
+    private final Runnable save;
     private final StudentLife life;
     private final FirstDay day;
     private boolean practice;
@@ -77,7 +78,7 @@ public final class ArcadeScreen extends ScreenAdapter {
     private ArcadeRound round;
     private Entry selected;
 
-    public ArcadeScreen(Painter painter, GameAssets assets, Map<String, Integer> bestScores, StudentLife life, Runnable leave, FirstDay day, MiniGameKind direct) {
+    public ArcadeScreen(Painter painter, GameAssets assets, Map<String, Integer> bestScores, StudentLife life, Runnable leave, Runnable save, FirstDay day, MiniGameKind direct) {
         this.painter = painter;
         hearts = new HeartBar(painter.pixel());
         hearts.setPosition(GameConfig.VIEWPORT_WIDTH - hearts.getPrefWidth() - HUD_LEFT, RESULT_Y - 20);
@@ -86,6 +87,7 @@ public final class ArcadeScreen extends ScreenAdapter {
         this.day = day;
         practice = day != null && direct == null;
         this.leave = leave;
+        this.save = save;
         this.games = new Entry[] {
             new Entry(MiniGameKind.SNAKE, "Стрелки или WASD - поворот", SnakeGame::new),
             new Entry(
@@ -179,7 +181,10 @@ public final class ArcadeScreen extends ScreenAdapter {
         } else if (Gdx.input.isKeyJustPressed(Keys.P)) {
             round.togglePause();
         } else {
-            round.update(seconds);
+            if (round.state() == State.PLAYING) {
+                round.update(seconds);
+                if (round.state() == State.WON || round.state() == State.LOST) save.run();
+            }
         }
         return false;
     }

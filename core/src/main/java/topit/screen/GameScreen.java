@@ -15,6 +15,9 @@ import topit.TopItGame;
 import topit.assets.GameAssets;
 import topit.arcade.MiniGameKind;
 import topit.game.FirstDay;
+import topit.game.CampusActions;
+import topit.game.CampusSave;
+import topit.game.CampusActions.Action;
 import topit.config.GameConfig;
 import topit.game.GameSession;
 import topit.game.StorySetup;
@@ -33,6 +36,7 @@ public class GameScreen extends ScreenAdapter {
     private final World hallWorld;
     private final World cofixWorld;
     private final GameSession session;
+    private final CampusActions actions;
     private final OrthographicCamera camera = new OrthographicCamera();
     private final FitViewport viewport = new FitViewport(GameConfig.VIEWPORT_WIDTH, GameConfig.VIEWPORT_HEIGHT, camera);
     private final WorldRenderer renderer;
@@ -48,10 +52,9 @@ public class GameScreen extends ScreenAdapter {
     private float hallX;
     private float hallY;
 
-    public GameScreen(TopItGame game, StudentLife life, boolean firstDay) {
+    public GameScreen(TopItGame game, StudentLife life, boolean firstDay, CampusSave saved) {
         this.game = game;
         this.life = life;
-        this.shownDay = life.clock().day();
         this.assets = game.assets();
         this.courtyardWorld = assets.createCourtyardWorld();
         this.hallWorld = assets.createHallWorld();
@@ -61,6 +64,9 @@ public class GameScreen extends ScreenAdapter {
         this.hallX = hallWorld.spawnX();
         this.hallY = hallWorld.spawnY();
         this.session = StorySetup.createSession(courtyardWorld, hallWorld, cofixWorld, firstDay ? life : null);
+        if (saved != null) restore(saved);
+        this.shownDay = life.clock().day();
+        this.actions = new CampusActions(session, courtyardWorld, hallWorld, cofixWorld);
         this.renderer = new WorldRenderer(game.painter(), assets);
         this.ui = new Stage(new FitViewport(GameConfig.VIEWPORT_WIDTH, GameConfig.VIEWPORT_HEIGHT), game.painter().batch());
         this.hud = new HudOverlay(
@@ -71,11 +77,33 @@ public class GameScreen extends ScreenAdapter {
             this::triggerLocationAction,
             this::returnToCourtyard
         );
-        if (firstDay) hud.hideIntro();
+        if (firstDay || saved != null) hud.hideIntro();
+        hud.setCompactStats(session.world() == cofixWorld);
         this.ui.addActor(hud);
-        this.menu = new CofixMenu(assets.skin(), life.stats());
+        this.menu = new CofixMenu(assets.skin(), life.stats(), game::save);
         this.ui.addActor(menu);
         refreshUi();
+    }
+
+    public CampusSave snapshot() {
+        CampusSave save = CampusSave.capture(session, life, courtyardWorld, hallWorld);
+        save.yardX = courtyardX;
+        save.yardY = courtyardY;
+        save.hallX = hallX;
+        save.hallY = hallY;
+        return save;
+    }
+
+    private void restore(CampusSave saved) {
+        saved.restore(session, life, courtyardWorld, hallWorld, cofixWorld);
+        if (courtyardWorld.canStand(saved.yardX, saved.yardY, GameConfig.PLAYER_HALF_SIZE)) {
+            courtyardX = saved.yardX;
+            courtyardY = saved.yardY;
+        }
+        if (hallWorld.canStand(saved.hallX, saved.hallY, GameConfig.PLAYER_HALF_SIZE)) {
+            hallX = saved.hallX;
+            hallY = saved.hallY;
+        }
     }
 
     public FirstDay firstDay() {
@@ -85,6 +113,7 @@ public class GameScreen extends ScreenAdapter {
     @Override
     public void show() {
         Gdx.input.setInputProcessor(ui);
+        followPlayer();
         refreshUi();
     }
 
@@ -181,35 +210,32 @@ public class GameScreen extends ScreenAdapter {
         session.closeDialogue();
         returnToCourtyard();
         session.player().reset(session.world());
+        game.save();
         refreshUi();
     }
 
     private void handleInteractKey() {
-        dialogueTarget = findDialogueTarget();
-        if (dialogueTarget != null) {
-            openNearestDialogue();
-            return;
-        }
-        triggerLocationAction();
+        if (dialogueTarget != null) openNearestDialogue();
+        else triggerLocationAction();
     }
 
     private void triggerLocationAction() {
-        if (atRegister()) {
-            if (hud.inventoryOpen()) hud.toggleInventory();
-            menu.open();
-            refreshUi();
-        } else if (session.stone().collect(session)) {
-            if (!hud.inventoryOpen()) hud.toggleInventory();
-            refreshUi();
-        } else if (isNearArcade()) {
-            Gdx.app.postRunnable(() -> game.openArcade(null));
-        } else if (isNearHallEntrance()) {
-            enter(hallWorld, hallX, hallY);
-        } else if (isNearCofix()) {
-            enter(cofixWorld, cofixWorld.spawnX(), cofixWorld.spawnY());
-        } else if (isOnCofixMat() || isAtHallDoors()) {
-            returnToCourtyard();
+        switch (actions.nearby()) {
+            case FOOD -> {
+                if (hud.inventoryOpen()) hud.toggleInventory();
+                menu.open();
+            }
+            case STONE -> {
+                if (session.stone().collect(session) && !hud.inventoryOpen()) hud.toggleInventory();
+            }
+            case ARCADE -> Gdx.app.postRunnable(() -> game.openArcade(null));
+            case HALL -> enter(hallWorld, hallX, hallY);
+            case CAFE -> enter(cofixWorld, cofixWorld.spawnX(), cofixWorld.spawnY());
+            case EXIT -> returnToCourtyard();
+            case NONE -> { }
         }
+        game.save();
+        refreshUi();
     }
 
     private void enter(World room, float x, float y) {
@@ -229,87 +255,10 @@ public class GameScreen extends ScreenAdapter {
             hallY = session.player().y();
         }
         session.changeWorld(courtyardWorld, courtyardX, courtyardY);
+        game.save();
         hud.setCompactStats(false);
         followPlayer();
         refreshUi();
-    }
-
-    private boolean isNearHallEntrance() {
-        if (session.world() != courtyardWorld) return false;
-        float px = session.player().x();
-        float py = session.player().y();
-        return px >= GameConfig.COURTYARD_PORCH_LEFT
-            && px <= GameConfig.COURTYARD_PORCH_RIGHT
-            && py >= GameConfig.COURTYARD_PORCH_BOTTOM
-            && py <= GameConfig.COURTYARD_PORCH_TOP;
-    }
-
-    private boolean isNearCofix() {
-        float offset = session.player().x() - GameConfig.COFIX_DOOR_X;
-        float doorLine = GameConfig.COFIX_DOOR_Y + offset * GameConfig.COFIX_PORCH_SLOPE;
-        return session.world() == courtyardWorld && Math.abs(offset) <= GameConfig.COFIX_PORCH_HALF_WIDTH
-            && Math.abs(session.player().y() - doorLine) <= GameConfig.COFIX_PORCH_DEPTH;
-    }
-
-    private boolean atRegister() {
-        if (session.world() != cofixWorld) return false;
-        float x = session.player().x();
-        float y = session.player().y();
-        return (x >= 405 && x <= 480 && y >= 230) || (x >= 595 && y >= 245);
-    }
-
-    private boolean isOnCofixMat() {
-        return session.world() == cofixWorld && session.player().y() <= GameConfig.COFIX_MAT_TOP
-            && Math.abs(session.player().x() - cofixWorld.spawnX()) <= GameConfig.COFIX_MAT_HALF_WIDTH;
-    }
-
-    private boolean isAtHallDoors() {
-        if (session.world() != hallWorld || session.player().y() > GameConfig.HALL_EXIT_TOP) return false;
-        float offset = Math.abs(session.player().x() - hallWorld.width() / 2f);
-        return offset <= GameConfig.HALL_EXIT_HALF_WIDTH
-            || Math.abs(offset - GameConfig.HALL_EXIT_SPACING) <= GameConfig.HALL_EXIT_HALF_WIDTH;
-    }
-
-    private float arcadeDistanceSquared() {
-        float dx = session.player().x() - GameConfig.HALL_ARCADE_X;
-        float dy = session.player().y() - GameConfig.HALL_ARCADE_Y;
-        return dx * dx + dy * dy;
-    }
-
-    private boolean isNearArcade() {
-        return session.world() == hallWorld && arcadeDistanceSquared() <= GameConfig.INTERACTION_ZONE_RADIUS * GameConfig.INTERACTION_ZONE_RADIUS;
-    }
-
-    private Npc findDialogueTarget() {
-        if (session.isDialogueActive() || atRegister() || menu.isVisible()) {
-            return null;
-        }
-        Npc nearest = session.findNearestInteractableNpc();
-        if (nearest != null && isNearArcade() && arcadeDistanceSquared() < nearest.distanceSquaredTo(session.player())) {
-            return null;
-        }
-        return nearest;
-    }
-
-    private String currentActionLabel() {
-        if (menu.isVisible()) return null;
-        if (atRegister()) return "Купить еду [E]";
-        if (session.stone().nearby(session)) return "Взять камень [E]";
-        if (isNearArcade()) {
-            return "Аркада [E]";
-        }
-        if (isNearHallEntrance()) {
-            return "Войти в холл [E]";
-        }
-        if (isNearCofix()) {
-            return "Войти в Cofix [E]";
-        }
-        return null;
-    }
-
-    private String exitLabel() {
-        if (session.world() == courtyardWorld) return null;
-        return isOnCofixMat() || isAtHallDoors() ? "Во двор [E, Esc]" : "Во двор [Esc]";
     }
 
     private void followPlayer() {
@@ -323,6 +272,7 @@ public class GameScreen extends ScreenAdapter {
 
     private void openNearestDialogue() {
         if (dialogueTarget != null && session.startDialogue(dialogueTarget)) {
+            game.save();
             refreshUi();
         }
     }
@@ -330,6 +280,7 @@ public class GameScreen extends ScreenAdapter {
     private void advanceDialogue() {
         if (session.isDialogueActive() && !session.activeDialogue().hasChoicesToSelect()) {
             session.advanceDialogue();
+            game.save();
             refreshUi();
         }
     }
@@ -341,13 +292,16 @@ public class GameScreen extends ScreenAdapter {
                 MiniGameKind launch = firstDay().takeLaunch();
                 if (launch != null) Gdx.app.postRunnable(() -> game.openArcade(launch));
             }
+            game.save();
             refreshUi();
         }
     }
 
     private void refreshUi() {
-        dialogueTarget = findDialogueTarget();
-        hud.refresh(session, life, dialogueTarget == null ? currentActionLabel() : null, exitLabel(), dialogueTarget);
+        Action action = menu.isVisible() ? Action.NONE : actions.nearby();
+        dialogueTarget = menu.isVisible() ? null : actions.target(action);
+        String exit = session.world() == courtyardWorld ? null : action == Action.EXIT ? "Во двор [E, Esc]" : "Во двор [Esc]";
+        hud.refresh(session, life, dialogueTarget == null ? action.label : null, exit, dialogueTarget);
     }
 
     @Override

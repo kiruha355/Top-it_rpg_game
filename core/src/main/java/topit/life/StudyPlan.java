@@ -2,25 +2,35 @@ package topit.life;
 
 import static topit.config.GameConfig.TASKS_PER_DAY;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Deque;
 import java.util.List;
 import topit.arcade.MiniGameKind;
 
 public final class StudyPlan {
-    private final Deque<StudyTask> upcoming;
+    private final List<StudyTask> curriculum;
     private final List<StudyTask> active = new ArrayList<>();
-    private int completedCount;
+    private final List<Integer> completed = new ArrayList<>();
+    private int released;
 
     public StudyPlan(List<StudyTask> curriculum) {
-        this.upcoming = new ArrayDeque<>(curriculum);
+        this.curriculum = List.copyOf(curriculum);
     }
 
     public void releaseNextDay() {
-        for (int i = 0; i < TASKS_PER_DAY && !upcoming.isEmpty(); i++) {
-            active.add(upcoming.removeFirst());
+        int limit = Math.min(curriculum.size(), released + TASKS_PER_DAY);
+        active.addAll(curriculum.subList(released, limit));
+        released = limit;
+    }
+
+    int[] completedIds() {
+        return completed.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    void restore(int day, int[] ids) {
+        while (upcomingCount() > 0 && released < (long) day * TASKS_PER_DAY) releaseNextDay();
+        for (int id : ids) {
+            if (id >= 0 && id < released) complete(curriculum.get(id));
         }
     }
 
@@ -39,19 +49,19 @@ public final class StudyPlan {
 
     public void complete(StudyTask task) {
         if (active.remove(task)) {
-            completedCount++;
+            completed.add(curriculum.indexOf(task));
         }
     }
 
     public int completedCount() {
-        return completedCount;
+        return completed.size();
     }
 
     public int upcomingCount() {
-        return upcoming.size();
+        return curriculum.size() - released;
     }
 
     public boolean allDone() {
-        return active.isEmpty() && upcoming.isEmpty();
+        return active.isEmpty() && upcomingCount() == 0;
     }
 }

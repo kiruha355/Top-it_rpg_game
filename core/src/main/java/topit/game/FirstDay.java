@@ -75,6 +75,11 @@ public final class FirstDay {
         return index >= 0 && index < TRIALS.size() ? TRIALS.get(index) : null;
     }
 
+    void restore(boolean accepted) {
+        this.accepted = accepted && current() != null && !lunchBreak();
+        if (finished()) session.giveItem(BADGE);
+    }
+
     public boolean finished() {
         return quest.status() == QuestStatus.COMPLETED;
     }

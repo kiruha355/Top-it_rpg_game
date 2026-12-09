@@ -18,6 +18,11 @@ public final class LostStone {
         this.courtyard = courtyard;
     }
 
+    void restore(GameSession session, boolean collected, boolean held) {
+        pickedUp = collected || held;
+        if (held) session.inventory().addItem(STONE, 1);
+    }
+
     public boolean visible(World world) {
         return !pickedUp && world == courtyard;
     }

@@ -12,6 +12,12 @@ public final class StudentStats {
     private float food = MAX_FOOD;
     private float energy = MAX_ENERGY;
 
+    void restore(int money, float food, float energy) {
+        this.money = Math.max(0, money);
+        this.food = Math.max(0, Math.min(MAX_FOOD, food));
+        this.energy = Math.max(0, Math.min(MAX_ENERGY, energy));
+    }
+
     public int money() {
         return money;
     }

@@ -11,6 +11,11 @@ public final class GameClock {
     private int day = 1;
     private float minuteOfDay = DAY_START_MINUTE;
 
+    void restore(int day, int minute) {
+        this.day = Math.max(1, day);
+        minuteOfDay = Math.max(DAY_START_MINUTE, Math.min(DAY_END_MINUTE, minute));
+    }
+
     public void advance(float realSeconds) {
         minuteOfDay = Math.min(DAY_END_MINUTE, minuteOfDay + realSeconds / REAL_SECONDS_PER_GAME_MINUTE);
     }
