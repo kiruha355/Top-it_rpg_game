@@ -24,7 +24,6 @@ public class DialogueBox extends Group {
         float y = getY();
         float width = getWidth();
         float height = getHeight();
-        // белая рамка, слева портрет NPC, справа текст реплики
         painter.fillRect(x, y, width, height, BACKGROUND);
         painter.fillRect(x, y, width, 3, Color.WHITE);
         painter.fillRect(x, y + height - 3, width, 3, Color.WHITE);

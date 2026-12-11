@@ -1,6 +1,5 @@
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
-# если Java не установлена в систему, берём JDK из папки .tools или из программ JetBrains
 if (!$env:JAVA_HOME -and !(Get-Command javac -ErrorAction SilentlyContinue)) {
     $jdk = Get-ChildItem -LiteralPath "$PSScriptRoot\.tools" -Directory -ErrorAction SilentlyContinue |
         Where-Object { Test-Path -LiteralPath "$($_.FullName)\bin\javac.exe" } |

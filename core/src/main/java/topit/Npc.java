@@ -10,7 +10,6 @@ public class Npc {
     public float x() { return x; }
     public float y() { return y; }
 
-    // сравниваем квадраты расстояний, так не нужно считать корень
     public boolean isNear(Player player) {
         float dx = player.x() - x;
         float dy = player.y() - y;

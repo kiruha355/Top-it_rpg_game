@@ -13,7 +13,6 @@ application {
 }
 
 tasks.named('run') {
-    // игра ищет картинки относительно папки assets
     workingDir = rootProject.file('assets')
     if (System.getProperty('os.name').toLowerCase().contains('mac')) {
         jvmArgs '-XstartOnFirstThread'

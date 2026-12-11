@@ -25,7 +25,6 @@ public class PixelButton extends Actor {
     public PixelButton(String text, Painter painter, Runnable onClick) {
         label = new PixelFont(text);
         this.painter = painter;
-        // ClickListener сам следит за наведением мыши и нажатием
         clicks = new ClickListener() {
             @Override public void clicked(InputEvent event, float x, float y) { onClick.run(); }
         };
@@ -40,15 +39,12 @@ public class PixelButton extends Actor {
         float y = getY();
         int width = (int) getWidth();
         int height = (int) getHeight();
-        // кнопка рисуется слоями: рамка, тень, лицо, узор, текст
-        // при нажатии светлая и тёмная стороны меняются местами, и кнопка выглядит вдавленной
         painter.fillRect(x, y, width, height, Color.BLACK);
         painter.fillRect(x + 2, y + 2, width - 4, height - 4, pressed ? DARK_EDGE : highlighted ? HOVER_EDGE : LIGHT_EDGE);
         Color shadow = pressed ? LIGHT_EDGE : DARK_EDGE;
         painter.fillRect(x + 4, y + 2, width - 6, 4, shadow);
         painter.fillRect(x + width - 6, y + 2, 4, height - 6, shadow);
         painter.fillRect(x + 6, y + 6, width - 12, height - 12, highlighted ? HOVER_FACE : FACE);
-        // узор по формуле, а не случайный, чтобы не мерцал между кадрами
         Color grain = highlighted ? HOVER_GRAIN : GRAIN;
         for (int row = 0; row < (height - 12) / 4; row++) {
             for (int col = 0; col < (width - 12) / 4; col++) {
