@@ -7,8 +7,8 @@ import java.util.Map;
 public final class PixelFont {
     private static final int WIDTH = 5;
     private static final int HEIGHT = 7;
-    // каждая буква это сетка 5x7, где 1 закрашенный пиксель, здесь только буквы, которые сейчас нужны
     private static final Map<Character, String[]> GLYPHS = Map.ofEntries(
+        Map.entry('К', new String[]{"10001", "10010", "10100", "11000", "10100", "10010", "10001"}),
         Map.entry('И', new String[]{"10001", "10001", "10011", "10101", "11001", "10001", "10001"}),
         Map.entry('Г', new String[]{"11111", "10000", "10000", "10000", "10000", "10000", "10000"}),
         Map.entry('Р', new String[]{"11110", "10001", "10001", "11110", "10000", "10000", "10000"}),
@@ -36,11 +36,9 @@ public final class PixelFont {
         }
     }
 
-    // на букву 5 пикселей и 1 на промежуток, после последней промежутка нет
     public int width(int scale) { return (letters.length * (WIDTH + 1) - 1) * scale; }
     public int height(int scale) { return HEIGHT * scale; }
 
-    // x, y это левый нижний угол текста, строки буквы идут сверху вниз
     public void draw(Painter painter, float x, float y, int scale, Color color) {
         for (String[] letter : letters) {
             for (int row = 0; row < HEIGHT; row++) {
