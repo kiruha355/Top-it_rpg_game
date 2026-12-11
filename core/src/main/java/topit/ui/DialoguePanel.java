@@ -1,12 +1,10 @@
 package topit.ui;
 
-import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 import java.util.List;
 import java.util.function.IntConsumer;
@@ -79,27 +77,16 @@ public class DialoguePanel extends Table {
         if (!choices.isEmpty()) {
             for (int i = 0; i < choices.size(); i++) {
                 final int choiceIndex = i;
-                TextButton choiceButton = new TextButton((i + 1) + ". " + choices.get(i).label(), skin, "choice");
+                String text = (i + 1) + ". " + choices.get(i).label();
+                TextButton choiceButton = Buttons.create(skin, text, "choice", () -> onChoice.accept(choiceIndex));
                 choiceButton.padLeft(10f).padRight(10f);
-                choiceButton.addListener(new ClickListener() {
-                    @Override
-                    public void clicked(InputEvent event, float x, float y) {
-                        onChoice.accept(choiceIndex);
-                    }
-                });
                 actionsTable.add(choiceButton).left().padRight(8f).height(34f).padTop(2f);
             }
             actionsTable.add().expandX();
         } else {
             actionsTable.add().expandX();
             String nextText = session.isOnLastLineOfNode() ? "Закрыть" : "Далее";
-            TextButton nextButton = new TextButton(nextText, skin);
-            nextButton.addListener(new ClickListener() {
-                @Override
-                public void clicked(InputEvent event, float x, float y) {
-                    onAdvance.run();
-                }
-            });
+            TextButton nextButton = Buttons.create(skin, nextText, "default", onAdvance);
             actionsTable.add(nextButton).size(GameConfig.DIALOGUE_NEXT_BUTTON_WIDTH, GameConfig.DIALOGUE_NEXT_BUTTON_HEIGHT).right();
         }
     }

@@ -24,6 +24,7 @@ import topit.game.StorySetup;
 import topit.life.StudentLife;
 import topit.ui.HudOverlay;
 import topit.ui.CofixMenu;
+import topit.ui.CampusMenu;
 import topit.ui.WinterAtmosphere;
 import topit.ui.WorldRenderer;
 import topit.world.Npc;
@@ -43,6 +44,8 @@ public class GameScreen extends ScreenAdapter {
     private final Stage ui;
     private final HudOverlay hud;
     private final CofixMenu menu;
+    private final CampusMenu pauseMenu;
+    private boolean resultsShown;
     private final StudentLife life;
     private final WinterAtmosphere atmosphere = new WinterAtmosphere();
     private int shownDay;
@@ -75,13 +78,16 @@ public class GameScreen extends ScreenAdapter {
             this::advanceDialogue,
             this::chooseDialogueOption,
             this::triggerLocationAction,
-            this::returnToCourtyard
+            this::returnToCourtyard,
+            this::pause
         );
         if (firstDay || saved != null) hud.hideIntro();
         hud.setCompactStats(session.world() == cofixWorld);
         this.ui.addActor(hud);
         this.menu = new CofixMenu(assets.skin(), life.stats(), game::save);
         this.ui.addActor(menu);
+        pauseMenu = new CampusMenu(game, life, firstDay());
+        this.ui.addActor(pauseMenu);
         refreshUi();
     }
 
@@ -113,6 +119,7 @@ public class GameScreen extends ScreenAdapter {
     @Override
     public void show() {
         Gdx.input.setInputProcessor(ui);
+        hud.invalidateInventory();
         followPlayer();
         refreshUi();
     }
@@ -127,6 +134,7 @@ public class GameScreen extends ScreenAdapter {
         if (session.world() == courtyardWorld) {
             atmosphere.draw(game.painter(), ui.getCamera().combined, life.clock().lightPhase());
         }
+        hud.setVisible(!pauseMenu.isVisible());
         ui.act(delta);
         ui.draw();
     }
@@ -137,68 +145,82 @@ public class GameScreen extends ScreenAdapter {
         return assets.courtyardTexture();
     }
 
+    @Override
+    public void pause() {
+        if (!pauseMenu.isVisible()) pauseMenu.open();
+    }
+
     private void update(float seconds) {
-        life.update(seconds);
-        atmosphere.update(seconds);
-        if (life.clock().day() != shownDay) {
-            startNewDay();
+        if (pauseMenu.isVisible()) {
+            pauseMenu.handleKeys();
+            return;
+        }
+        if (pauseMenu.finished() && !resultsShown && !session.isDialogueActive()) {
+            resultsShown = true;
+            pauseMenu.open();
+            return;
+        }
+        if (pressed(Keys.P)) {
+            pauseMenu.open();
+            return;
         }
         if (menu.isVisible()) {
             menu.handleKeys();
             refreshUi();
-            return;
-        }
-        if (life.resting()) {
-            refreshUi();
-            followPlayer();
-            return;
-        }
-        if (hud.introVisible() && (Gdx.input.isKeyJustPressed(Keys.ANY_KEY) || Gdx.input.justTouched())) {
-            hud.hideIntro();
-        }
-        if (Gdx.input.isKeyJustPressed(Keys.I)) {
-            hud.toggleInventory();
-            refreshUi();
-        }
-        if (session.isDialogueActive()) {
+        } else if (session.isDialogueActive()) {
             handleDialogueKeys();
         } else {
-            if (session.world() != courtyardWorld && Gdx.input.isKeyJustPressed(Keys.ESCAPE)) {
-                returnToCourtyard();
-                return;
-            }
-            if (Gdx.input.isKeyJustPressed(Keys.R)) {
-                session.player().reset(session.world());
-                refreshUi();
-            }
-            if (Gdx.input.isKeyJustPressed(Keys.E)) {
-                handleInteractKey();
-                followPlayer();
-                return;
-            }
-            float dx = Boolean.compare(DirectionKey.RIGHT.held(), DirectionKey.LEFT.held());
-            float dy = Boolean.compare(DirectionKey.UP.held(), DirectionKey.DOWN.held());
-            session.player().move(session.world(), dx, dy, seconds);
-            refreshUi();
+            updateWorld(seconds);
         }
         followPlayer();
     }
 
+    private boolean pressed(int key) {
+        return Gdx.input.isKeyJustPressed(key);
+    }
+
+    private void updateWorld(float seconds) {
+        if (hud.introVisible() && (pressed(Keys.ANY_KEY) || Gdx.input.justTouched())) hud.hideIntro();
+        if (pressed(Keys.ESCAPE)) {
+            if (hud.inventoryOpen()) hud.toggleInventory();
+            else if (session.world() == courtyardWorld) pauseMenu.open();
+            else returnToCourtyard();
+            return;
+        }
+        if (pressed(Keys.I)) hud.toggleInventory();
+        if (life.canEndDay() && pressed(Keys.N)) life.startNextDay();
+        life.update(seconds);
+        if (life.clock().day() != shownDay) {
+            startNewDay();
+            return;
+        }
+        atmosphere.update(seconds);
+        if (pressed(Keys.R)) session.player().reset(session.world());
+        if (pressed(Keys.E)) {
+            handleInteractKey();
+            return;
+        }
+        float dx = Boolean.compare(DirectionKey.RIGHT.held(), DirectionKey.LEFT.held());
+        float dy = Boolean.compare(DirectionKey.UP.held(), DirectionKey.DOWN.held());
+        session.player().move(session.world(), dx, dy, seconds);
+        refreshUi();
+    }
+
     private void handleDialogueKeys() {
-        if (Gdx.input.isKeyJustPressed(Keys.ESCAPE)) {
+        if (pressed(Keys.ESCAPE)) {
             session.closeDialogue();
             refreshUi();
             return;
         }
-        boolean confirm = Gdx.input.isKeyJustPressed(Keys.E) || Gdx.input.isKeyJustPressed(Keys.ENTER)
-            || Gdx.input.isKeyJustPressed(Keys.SPACE);
+        boolean confirm = pressed(Keys.E) || pressed(Keys.ENTER)
+            || pressed(Keys.SPACE);
         int count = session.activeDialogue().availableChoices().size();
         if (count == 0) {
             if (confirm) advanceDialogue();
             return;
         }
         for (int i = 0; i < count; i++) {
-            if (confirm || Gdx.input.isKeyJustPressed(Keys.NUM_1 + i)) {
+            if (confirm || pressed(Keys.NUM_1 + i)) {
                 chooseDialogueOption(i);
                 return;
             }
@@ -207,6 +229,7 @@ public class GameScreen extends ScreenAdapter {
 
     private void startNewDay() {
         shownDay = life.clock().day();
+        hud.invalidateInventory();
         session.closeDialogue();
         returnToCourtyard();
         session.player().reset(session.world());
@@ -215,6 +238,7 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void handleInteractKey() {
+        dialogueTarget = actions.target(actions.nearby());
         if (dialogueTarget != null) openNearestDialogue();
         else triggerLocationAction();
     }
@@ -226,7 +250,10 @@ public class GameScreen extends ScreenAdapter {
                 menu.open();
             }
             case STONE -> {
-                if (session.stone().collect(session) && !hud.inventoryOpen()) hud.toggleInventory();
+                if (session.stone().collect(session)) {
+                    hud.invalidateInventory();
+                    if (!hud.inventoryOpen()) hud.toggleInventory();
+                }
             }
             case ARCADE -> Gdx.app.postRunnable(() -> game.openArcade(null));
             case HALL -> enter(hallWorld, hallX, hallY);
@@ -242,6 +269,7 @@ public class GameScreen extends ScreenAdapter {
         courtyardX = session.player().x();
         courtyardY = session.player().y();
         session.changeWorld(room, x, y);
+        hud.invalidateInventory();
         hud.setCompactStats(room == cofixWorld);
         followPlayer();
         refreshUi();
@@ -256,6 +284,7 @@ public class GameScreen extends ScreenAdapter {
         }
         session.changeWorld(courtyardWorld, courtyardX, courtyardY);
         game.save();
+        hud.invalidateInventory();
         hud.setCompactStats(false);
         followPlayer();
         refreshUi();

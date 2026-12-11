@@ -14,7 +14,6 @@ import topit.quest.QuestStage;
 import topit.world.Npc;
 import topit.world.World;
 
-import java.util.Arrays;
 import java.util.List;
 
 public final class StorySetup {
@@ -26,7 +25,7 @@ public final class StorySetup {
     }
 
     public static List<StudyTask> createCurriculum() {
-        return Arrays.asList(
+        return List.of(
             new StudyTask("Лабораторная работа №1", MiniGameKind.SNAKE),
             new StudyTask("Контрольная работа №1", MiniGameKind.BLOCKS),
             new StudyTask("Зачёт №1", MiniGameKind.PLATFORM),
@@ -55,28 +54,30 @@ public final class StorySetup {
         session.registerItem(studentPass);
         session.inventory().addItem(studentPass, 1);
 
-        Quest introQuest = new Quest(
-            QUEST_INTRO_ID,
-            "Знакомство с кампусом",
-            Arrays.asList(
-                new QuestStage("talk_guide", "Поговорите со студенткой у ГУКа."),
-                new QuestStage("explore_yard", "Найдите автомат у синего сердца в ГУКе.")
-            )
-        );
-        if (firstDayLife == null) {
-            session.questLog().register(introQuest);
-            session.questLog().startQuest(QUEST_INTRO_ID);
-        } else {
-            session.startFirstDay(firstDayLife, hall);
-        }
-        addGuide(session, courtyard);
-        addGuard(session, hall);
+        if (firstDayLife == null) registerStudy(session);
+        else session.startFirstDay(firstDayLife, hall);
+
+        session.addNpc(courtyard, new Npc("guide", "Студентка", GameConfig.GUIDE_X, GameConfig.GUIDE_Y,
+            "Привет!", "courtyard_guide", GameConfig.GUIDE_SPRITE_PATH));
+        session.addNpc(hall, new Npc("guard", "Охранник", GameConfig.HALL_GUARD_X, GameConfig.HALL_GUARD_Y,
+            "Студенческий?", "hall_guard", GameConfig.GUARD_SPRITE_PATH));
         addLecturers(session, hall, cofix);
         return session;
     }
 
-    private static void addGuard(GameSession session, World hall) {
-        Dialogue guardDialogue = Dialogue.builder("hall_guard")
+    private static void registerStudy(GameSession session) {
+        Quest intro = new Quest(QUEST_INTRO_ID, "Знакомство с кампусом", List.of(
+            new QuestStage("talk_guide", "Поговорите со студенткой у ГУКа."),
+            new QuestStage("explore_yard", "Найдите автомат у синего сердца в ГУКе.")
+        ));
+        session.questLog().register(intro);
+        session.startQuest(QUEST_INTRO_ID);
+        session.registerDialogue(guideDialogue());
+        session.registerDialogue(guardDialogue());
+    }
+
+    private static Dialogue guardDialogue() {
+        return Dialogue.builder("hall_guard")
             .addNode(DialogueNode.builder("start")
                 .addLine("Охранник", "Здравствуй! Студенческий с собой?")
                 .addLine("Охранник", "Вижу, всё в порядке. Проходи!")
@@ -94,17 +95,6 @@ public final class StorySetup {
                 .addLine("Охранник", "Поднимись по красным ступеням и поверни направо. У автомата нажми E и выбери игру с пометкой «задание».")
                 .build())
             .build();
-        session.registerDialogue(guardDialogue);
-
-        session.addNpc(hall, new Npc(
-            "guard",
-            "Охранник",
-            GameConfig.HALL_GUARD_X,
-            GameConfig.HALL_GUARD_Y,
-            "Студенческий?",
-            guardDialogue.id(),
-            GameConfig.GUARD_SPRITE_PATH
-        ));
     }
 
     private static void addLecturers(GameSession session, World hall, World cofix) {
@@ -124,6 +114,8 @@ public final class StorySetup {
 
     private static void addLecturer(GameSession session, World world, String id, String speaker,
                                     int x, int y, String sprite, String greeting, String first, String second) {
+        session.addNpc(world, new Npc(id, speaker, x, y, greeting, id, sprite));
+        if (session.firstDay() != null) return;
         Dialogue dialogue = Dialogue.builder(id)
             .addNode(DialogueNode.builder("start")
                 .addLine(speaker, first)
@@ -131,12 +123,11 @@ public final class StorySetup {
                 .build())
             .build();
         session.registerDialogue(dialogue);
-        session.addNpc(world, new Npc(id, speaker, x, y, greeting, dialogue.id(), sprite));
     }
 
-    private static void addGuide(GameSession session, World courtyard) {
+    private static Dialogue guideDialogue() {
         String speaker = "Студентка";
-        Dialogue directions = Dialogue.builder("courtyard_guide")
+        return Dialogue.builder("courtyard_guide")
             .addNode(DialogueNode.builder("start")
                 .addLine(speaker, "Привет! Вход в ГУК прямо за нами. Поднимись к синим дверям и нажми E.")
                 .addLine(speaker, "За турникетами поднимись по красным ступеням. Справа увидишь синее сердце. У автомата рядом с ним нажми E.")
@@ -147,8 +138,5 @@ public final class StorySetup {
                     .build())
                 .build())
             .build();
-        session.registerDialogue(directions);
-        session.addNpc(courtyard, new Npc("guide", speaker, GameConfig.GUIDE_X, GameConfig.GUIDE_Y,
-            "Привет!", directions.id(), GameConfig.GUIDE_SPRITE_PATH));
     }
 }

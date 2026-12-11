@@ -88,7 +88,14 @@ public final class ArcadeScreen extends ScreenAdapter {
         practice = day != null && direct == null;
         this.leave = leave;
         this.save = save;
-        this.games = new Entry[] {
+        games = entries(assets);
+        for (Entry entry : games) {
+            if (entry.kind() == direct) start(entry);
+        }
+    }
+
+    private Entry[] entries(GameAssets assets) {
+        return new Entry[] {
             new Entry(MiniGameKind.SNAKE, "Стрелки или WASD - поворот", SnakeGame::new),
             new Entry(
                 MiniGameKind.CHAMBER,
@@ -99,11 +106,6 @@ public final class ArcadeScreen extends ScreenAdapter {
             new Entry(MiniGameKind.PLATFORM, "A/D или стрелки - бег    W, вверх или пробел - удерживай для высокого прыжка", PlatformGame::new),
             new Entry(MiniGameKind.RHYTHM, "Стрелки или WASD - нажимать в такт у линии", () -> new RhythmGame(assets.rhythmClickSound()))
         };
-        if (direct != null) {
-            for (Entry entry : games) {
-                if (entry.kind() == direct) start(entry);
-            }
-        }
     }
 
     @Override public void show() { Gdx.input.setInputProcessor(null); }
@@ -180,11 +182,9 @@ public final class ArcadeScreen extends ScreenAdapter {
             }
         } else if (Gdx.input.isKeyJustPressed(Keys.P)) {
             round.togglePause();
-        } else {
-            if (round.state() == State.PLAYING) {
-                round.update(seconds);
-                if (round.state() == State.WON || round.state() == State.LOST) save.run();
-            }
+        } else if (round.state() == State.PLAYING) {
+            round.update(seconds);
+            if (round.state() == State.WON || round.state() == State.LOST) save.run();
         }
         return false;
     }

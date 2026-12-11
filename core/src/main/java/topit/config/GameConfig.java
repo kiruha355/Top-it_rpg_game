@@ -93,7 +93,6 @@ public final class GameConfig {
     public static final float DIALOGUE_NEXT_BUTTON_WIDTH = 160f;
     public static final float DIALOGUE_NEXT_BUTTON_HEIGHT = 38f;
     public static final float INVENTORY_PANEL_WIDTH = 340f;
-    public static final float QUEST_PANEL_MAX_WIDTH = 340f;
 
     public static final float UI_FONT_SCALE_DEFAULT = 2.0f;
     public static final float UI_FONT_SCALE_SMALL = 1.6f;

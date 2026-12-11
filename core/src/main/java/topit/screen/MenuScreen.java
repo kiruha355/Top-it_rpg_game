@@ -3,7 +3,6 @@ package topit.screen;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Container;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
@@ -11,10 +10,10 @@ import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import topit.TopItGame;
+import topit.ui.Buttons;
 import topit.config.GameConfig;
 
 public class MenuScreen extends ScreenAdapter {
@@ -34,24 +33,13 @@ public class MenuScreen extends ScreenAdapter {
             new Container<>(titleShadow).padLeft(shadow).padTop(shadow),
             new Container<>(title).padRight(shadow).padBottom(shadow)
         );
-        TextButton play = new TextButton(game.hasSave(true) ? "Продолжить день" : "Первый день", skin, "menu");
+        String titlePlay = game.hasSave(true) ? "Продолжить день" : "Первый день";
+        TextButton play = Buttons.create(skin, titlePlay, "menu", () -> Gdx.app.postRunnable(game::startGame));
         play.getLabelCell().padBottom(GameConfig.MENU_BUTTON_LABEL_LIFT);
-        play.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                Gdx.app.postRunnable(game::startGame);
-            }
-        });
-
         root.add(titleStack).padBottom(GameConfig.MENU_TITLE_SPACING).row();
         root.add(play).size(GameConfig.MENU_PLAY_BUTTON_WIDTH, GameConfig.MENU_PLAY_BUTTON_HEIGHT).row();
-        TextButton study = new TextButton(game.hasSave(false) ? "Продолжить учёбу" : "Учёба", skin);
-        study.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                Gdx.app.postRunnable(() -> game.startGame(false));
-            }
-        });
+        String titleStudy = game.hasSave(false) ? "Продолжить учёбу" : "Учёба";
+        TextButton study = Buttons.create(skin, titleStudy, "default", () -> Gdx.app.postRunnable(() -> game.startGame(false)));
         root.add(study).size(GameConfig.MENU_PLAY_BUTTON_WIDTH, 44).padTop(14);
         stage.addActor(root);
     }

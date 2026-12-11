@@ -23,53 +23,29 @@ public final class UiSkinFactory {
         Skin skin = new Skin();
         skin.add(FONT_KEY, font, BitmapFont.class);
 
-        BitmapFont titleFont = cloneFont(font, GameConfig.MENU_TITLE_SCALE);
-        BitmapFont speakerFont = cloneFont(font, GameConfig.UI_FONT_SCALE_SPEAKER);
-        BitmapFont smallFont = cloneFont(font, GameConfig.UI_FONT_SCALE_SMALL);
-        skin.add("title-font", titleFont, BitmapFont.class);
-        skin.add("speaker-font", speakerFont, BitmapFont.class);
-        skin.add("small-font", smallFont, BitmapFont.class);
-        BitmapFont hudFont = cloneFont(font, GameConfig.UI_FONT_SCALE_HUD);
-        skin.add("hud-font", hudFont, BitmapFont.class);
-        BitmapFont menuButtonFont = cloneFont(font, GameConfig.MENU_BUTTON_FONT_SCALE);
-        skin.add("menu-button-font", menuButtonFont, BitmapFont.class);
+        addPanels(skin);
+        addLabels(skin, font);
+        addButtons(skin, font);
+        return skin;
+    }
 
+    private static void addPanels(Skin skin) {
+        panel(skin, "panel", Painter.rgb(14, 19, 28), Color.WHITE, 3);
+        panel(skin, "panel-dark", Painter.rgb(18, 25, 36), Painter.rgb(130, 151, 175), 2);
+        panel(skin, "portrait-frame", Color.BLACK, Color.WHITE, 3);
+        panel(skin, "slot", Painter.rgb(26, 35, 49), Painter.rgb(86, 108, 134), 2);
+    }
+
+    private static void panel(Skin skin, String name, Color fill, Color border, int width) {
+        skin.add(name, createBorderedPanel(skin, name + "-tex", fill, border, width), Drawable.class);
+    }
+
+    private static void addLabels(Skin skin, BitmapFont font) {
+        BitmapFont titleFont = scaled(skin, "title", GameConfig.MENU_TITLE_SCALE);
+        BitmapFont speakerFont = scaled(skin, "speaker", GameConfig.UI_FONT_SCALE_SPEAKER);
+        BitmapFont smallFont = scaled(skin, "small", GameConfig.UI_FONT_SCALE_SMALL);
+        BitmapFont hudFont = scaled(skin, "hud", GameConfig.UI_FONT_SCALE_HUD);
         font.getData().setScale(GameConfig.UI_FONT_SCALE_DEFAULT);
-
-        Drawable panel = createBorderedPanel(
-            skin,
-            "panel-tex",
-            Painter.rgb(14, 19, 28),
-            Color.WHITE,
-            3
-        );
-        Drawable panelDark = createBorderedPanel(
-            skin,
-            "panel-dark-tex",
-            Painter.rgb(18, 25, 36),
-            Painter.rgb(130, 151, 175),
-            2
-        );
-        Drawable portraitFrame = createBorderedPanel(
-            skin,
-            "portrait-frame-tex",
-            Color.BLACK,
-            Color.WHITE,
-            3
-        );
-        Drawable slot = createBorderedPanel(
-            skin,
-            "slot-tex",
-            Painter.rgb(26, 35, 49),
-            Painter.rgb(86, 108, 134),
-            2
-        );
-
-        skin.add("panel", panel, Drawable.class);
-        skin.add("panel-dark", panelDark, Drawable.class);
-        skin.add("portrait-frame", portraitFrame, Drawable.class);
-        skin.add("slot", slot, Drawable.class);
-
         skin.add("default", new LabelStyle(font, Painter.rgb(233, 237, 242)));
         skin.add("title", new LabelStyle(titleFont, Painter.rgb(230, 240, 250)));
         skin.add("speaker", new LabelStyle(speakerFont, Painter.rgb(119, 187, 220)));
@@ -78,7 +54,9 @@ public final class UiSkinFactory {
         skin.add("accent", new LabelStyle(smallFont, Painter.rgb(245, 206, 102)));
         skin.add("hud", new LabelStyle(hudFont, Color.WHITE));
         skin.add("title-shadow", new LabelStyle(titleFont, Painter.rgb(56, 76, 99)));
+    }
 
+    private static void addButtons(Skin skin, BitmapFont font) {
         Drawable btnUp = createBevelButton(
             skin,
             "btn-up-tex",
@@ -101,6 +79,11 @@ public final class UiSkinFactory {
             Painter.rgb(130, 151, 175)
         );
 
+        configureButtons(skin, font, btnUp, btnOver, btnDown);
+    }
+
+    private static void configureButtons(Skin skin, BitmapFont font, Drawable btnUp, Drawable btnOver, Drawable btnDown) {
+        Drawable slot = skin.getDrawable("slot");
         TextButtonStyle buttonStyle = new TextButtonStyle(btnUp, btnDown, btnUp, font);
         buttonStyle.over = btnOver;
         buttonStyle.fontColor = Painter.rgb(233, 237, 242);
@@ -110,27 +93,26 @@ public final class UiSkinFactory {
         buttonStyle.pressedOffsetY = -2f;
         skin.add("default", buttonStyle);
 
-        TextButtonStyle choiceStyle = new TextButtonStyle(slot, btnDown, slot, smallFont);
+        TextButtonStyle choiceStyle = new TextButtonStyle(slot, btnDown, slot, skin.getFont("small-font"));
         choiceStyle.over = btnOver;
         choiceStyle.fontColor = Painter.rgb(233, 237, 242);
         choiceStyle.overFontColor = Painter.rgb(220, 245, 255);
         skin.add("choice", choiceStyle);
 
         TextButtonStyle menuStyle = new TextButtonStyle(buttonStyle);
-        menuStyle.font = menuButtonFont;
+        menuStyle.font = scaled(skin, "menu-button", GameConfig.MENU_BUTTON_FONT_SCALE);
         skin.add("menu", menuStyle);
 
         TextButtonStyle linkStyle = new TextButtonStyle();
-        linkStyle.font = hudFont;
+        linkStyle.font = skin.getFont("hud-font");
         linkStyle.fontColor = Painter.rgb(214, 224, 236);
         linkStyle.overFontColor = Color.WHITE;
         linkStyle.downFontColor = Painter.rgb(245, 206, 102);
         skin.add("link", linkStyle);
-
-        return skin;
     }
 
-    private static BitmapFont cloneFont(BitmapFont source, float scale) {
+    private static BitmapFont scaled(Skin skin, String name, float scale) {
+        BitmapFont source = skin.getFont(FONT_KEY);
         BitmapFont.BitmapFontData data = new BitmapFont.BitmapFontData(
             Gdx.files.internal(GameConfig.PIXEL_FONT_PATH),
             false
@@ -138,6 +120,7 @@ public final class UiSkinFactory {
         BitmapFont copy = new BitmapFont(data, source.getRegions(), source.usesIntegerPositions());
         copy.getData().setScale(scale);
         copy.setOwnsTexture(false);
+        skin.add(name + "-font", copy);
         return copy;
     }
 

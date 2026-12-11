@@ -2,13 +2,11 @@ package topit.ui;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
-import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import topit.config.GameConfig;
 import topit.life.CofixFood;
 import topit.life.StudentStats;
@@ -29,18 +27,16 @@ public final class CofixMenu extends Table {
         panel.setBackground(skin.getDrawable("panel"));
         panel.pad(18);
         panel.add(new Label("Cofix", skin, "speaker")).left();
-        TextButton close = new TextButton("Закрыть [Esc]", skin, "choice");
-        close.addListener(click(() -> setVisible(false)));
+        TextButton close = Buttons.create(skin, "Закрыть [Esc]", "choice", () -> setVisible(false));
         panel.add(close).right().height(32).width(148).row();
         for (int i = 0; i < foods.length; i++) {
             CofixFood food = foods[i];
-            TextButton row = new TextButton("", skin, "choice");
+            TextButton row = Buttons.create(skin, "", "choice", () -> purchase(food));
             row.clearChildren();
             row.pad(10);
             row.add(new Label((i + 1) + ". " + food.title, skin, "small")).expandX().left();
             row.add(new Label("+" + HudOverlay.amount(food.food) + " еды", skin, "accent")).width(110);
             row.add(new Label(food.price + " руб.", skin, "small")).right();
-            row.addListener(click(() -> purchase(food)));
             panel.add(row).colspan(2).width(440).height(44).padTop(8).row();
         }
         message = new Label("", skin, "small");
@@ -74,13 +70,5 @@ public final class CofixMenu extends Table {
         } else {
             message.setText(before >= GameConfig.MAX_FOOD ? "Ты уже сыт. Деньги остались у тебя." : "Не хватает денег.");
         }
-    }
-
-    private static ClickListener click(Runnable action) {
-        return new ClickListener() {
-            @Override public void clicked(InputEvent event, float x, float y) {
-                action.run();
-            }
-        };
     }
 }

@@ -2,13 +2,11 @@ package topit.ui;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 import java.util.List;
 import java.util.function.IntConsumer;
@@ -41,9 +39,12 @@ public class HudOverlay extends Table {
     private final Label moneyLabel;
     private final Label foodLabel;
     private final HeartBar hearts;
-    private final Label centerMessage;
-    private final Table centerPanel;
     private boolean inventoryOpen;
+    private boolean inventoryChanged;
+    private int shownMinute = -1;
+    private int shownDay;
+    private int shownMoney = -1;
+    private float shownFood = -1;
 
     public HudOverlay(
         Skin skin,
@@ -52,29 +53,15 @@ public class HudOverlay extends Table {
         Runnable onAdvanceDialogue,
         IntConsumer onSelectChoice,
         Runnable onPrimaryAction,
-        Runnable onExit
+        Runnable onExit,
+        Runnable onPause
     ) {
         this.skin = skin;
         setFillParent(true);
         pad(GameConfig.HUD_PADDING);
 
-        TextButton inventoryToggle = createLink("Рюкзак [I]");
-        inventoryToggle.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                toggleInventory();
-            }
-        });
-
-        exitButton = createLink("Во двор [Esc]");
+        exitButton = createLink("Во двор [Esc]", onExit);
         exitButton.setVisible(false);
-        exitButton.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                onExit.run();
-            }
-        });
-
         inventoryPanel = new Table();
         inventoryPanel.setBackground(skin.getDrawable("panel-dark"));
         inventoryPanel.pad(10f);
@@ -82,9 +69,6 @@ public class HudOverlay extends Table {
         inventoryItemsTable = new Table();
         inventoryPanel.add(inventoryItemsTable).growX();
 
-        Table leftColumn = new Table();
-        leftColumn.add(inventoryToggle).left().row();
-        leftColumn.add(exitButton).left().row();
         inventoryPanel.setWidth(GameConfig.INVENTORY_PANEL_WIDTH);
 
         timeLabel = new ShadowedLabel("", skin, "hud", TIME_COLOR);
@@ -93,37 +77,8 @@ public class HudOverlay extends Table {
         hearts = new HeartBar(pixel);
         setCompactStats(false);
 
-        Table topRow = new Table();
-        topRow.add(leftColumn).top().left();
-        topRow.add().expandX();
-        topRow.add(statsColumn).top().right();
-
-        centerMessage = new Label("", skin);
-        centerMessage.setWrap(true);
-        centerMessage.setAlignment(Align.center);
-        centerPanel = new Table();
-        centerPanel.setBackground(skin.getDrawable("panel-dark"));
-        centerPanel.pad(16f);
-        centerPanel.add(centerMessage).width(GameConfig.QUEST_PANEL_MAX_WIDTH + 80f);
-        centerPanel.setVisible(false);
-
-        actionButton = new TextButton("", skin);
-        actionButton.setVisible(false);
-        actionButton.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                onPrimaryAction.run();
-            }
-        });
-
-        talkButton = new TextButton("Поговорить [E]", skin);
-        talkButton.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                onOpenDialogue.run();
-            }
-        });
-
+        actionButton = Buttons.create(skin, "", "default", onPrimaryAction);
+        talkButton = Buttons.create(skin, "Поговорить [E]", "default", onOpenDialogue);
         dialoguePanel = new DialoguePanel(skin, onAdvanceDialogue, onSelectChoice);
 
         introPanel = new Table();
@@ -134,6 +89,23 @@ public class HudOverlay extends Table {
         introLabel.setAlignment(Align.left);
         introPanel.add(introLabel).growX();
 
+        objective = new Label("", skin, "small");
+        buildLayout(onPause);
+    }
+
+    private Table topRow(Runnable onPause) {
+        Table leftColumn = new Table();
+        leftColumn.add(createLink("Рюкзак [I]", this::toggleInventory)).left().row();
+        leftColumn.add(createLink("Пауза [P]", onPause)).left().row();
+        leftColumn.add(exitButton).left().row();
+        Table topRow = new Table();
+        topRow.add(leftColumn).top().left();
+        topRow.add().expandX();
+        topRow.add(statsColumn).top().right();
+        return topRow;
+    }
+
+    private void buildLayout(Runnable onPause) {
         Table actionRow = new Table();
         actionRow.add(actionButton).size(GameConfig.HUD_ACTION_BUTTON_WIDTH + 30f, GameConfig.HUD_ACTION_BUTTON_HEIGHT).left();
         actionRow.add().expandX();
@@ -143,11 +115,10 @@ public class HudOverlay extends Table {
         bottomRow.add(actionRow).growX().bottom().row();
         bottomRow.add(new Stack(dialoguePanel, introPanel)).growX().padTop(8f);
 
-        add(topRow).growX().top().row();
-        add(centerPanel).expand().row();
+        add(topRow(onPause)).growX().top().row();
+        add().expand().row();
         add(bottomRow).growX().bottom();
 
-        objective = new Label("", skin, "small");
         objective.setWrap(true);
         objectivePanel.setBackground(skin.getDrawable("panel-dark"));
         objectivePanel.pad(10);
@@ -172,13 +143,14 @@ public class HudOverlay extends Table {
         statsColumn.add(hearts).right();
     }
 
-    private TextButton createLink(String title) {
-        TextButton link = new TextButton(title, skin, "link");
+    private TextButton createLink(String title, Runnable action) {
+        TextButton link = Buttons.create(skin, title, "link", action);
         link.setLabel(new ShadowedLabel(title, link.getLabel().getStyle()));
         return link;
     }
 
     public void toggleInventory() {
+        invalidateInventory();
         inventoryOpen = !inventoryOpen;
         inventoryPanel.setVisible(inventoryOpen);
     }
@@ -196,11 +168,12 @@ public class HudOverlay extends Table {
     }
 
     public void refresh(GameSession session, StudentLife life, String actionLabel, String exitLabel, Npc target) {
-        refreshLife(life, session.firstDay() != null);
-        boolean showObjective = session.firstDay() != null && !session.isDialogueActive() && !inventoryOpen;
+        refreshLife(life);
+        String hint = objectiveText(session, life);
+        boolean showObjective = hint != null && !session.isDialogueActive() && !inventoryOpen;
         objectivePanel.setVisible(showObjective);
         if (showObjective) {
-            objective.setText(session.firstDay().objective());
+            objective.setText(hint);
             objectivePanel.validate();
             objectivePanel.setHeight(objectivePanel.getPrefHeight());
             objectivePanel.setPosition(180, GameConfig.VIEWPORT_HEIGHT - 12 - objectivePanel.getHeight());
@@ -210,7 +183,7 @@ public class HudOverlay extends Table {
         if (inventoryOpen) {
             inventoryPanel.validate();
             inventoryPanel.setHeight(inventoryPanel.getPrefHeight());
-            inventoryPanel.setPosition(12, GameConfig.VIEWPORT_HEIGHT - 78 - inventoryPanel.getHeight());
+            inventoryPanel.setPosition(12, GameConfig.VIEWPORT_HEIGHT - 108 - inventoryPanel.getHeight());
         }
 
         boolean inDialogue = session.isDialogueActive();
@@ -228,34 +201,42 @@ public class HudOverlay extends Table {
         dialoguePanel.refresh(session.activeDialogue(), session.activeNpc());
     }
 
-    private void refreshLife(StudentLife life, boolean firstDay) {
-        timeLabel.setText("День " + life.clock().day() + "   " + life.clock().timeText());
-        moneyLabel.setText(life.stats().money() + " руб.");
-        foodLabel.setText("Еда " + amount(life.stats().food()) + " / " + amount(GameConfig.MAX_FOOD));
+    private void refreshLife(StudentLife life) {
+        if (shownDay != life.clock().day() || shownMinute != life.clock().minuteOfDay()) {
+            shownDay = life.clock().day();
+            shownMinute = life.clock().minuteOfDay();
+            timeLabel.setText("День " + shownDay + "   " + life.clock().timeText());
+        }
+        if (shownMoney != life.stats().money() || shownFood != life.stats().food()) {
+            shownMoney = life.stats().money();
+            shownFood = life.stats().food();
+            moneyLabel.setText(shownMoney + " руб.");
+            foodLabel.setText("Еда " + amount(shownFood) + " / " + amount(GameConfig.MAX_FOOD));
+        }
         hearts.setHearts(life.stats().energy());
-        String message = firstDay && !life.resting() ? null : centerMessageFor(life);
-        centerPanel.setVisible(message != null);
-        centerMessage.setText(message == null ? "" : message);
     }
 
     static String amount(float value) {
         return value == Math.floor(value) ? Integer.toString((int) value) : Float.toString(value).replace('.', ',');
     }
 
-    private static String centerMessageFor(StudentLife life) {
+    private static String objectiveText(GameSession session, StudentLife life) {
         if (life.resting()) {
             return life.restText();
         }
-        if (life.plan().allDone()) {
-            return "Все зачёты, лабораторные и контрольные сданы!";
-        }
+        if (session.firstDay() != null) return session.firstDay().objective();
+        if (life.canEndDay()) return "На сегодня всё! Завершить день [N]";
+        if (life.stats().hungry() && !life.plan().allDone()) return "Пора поесть. Зайди в Cofix у дома № 7.";
         return null;
     }
 
+    public void invalidateInventory() {
+        inventoryChanged = true;
+    }
+
     private void refreshInventory(GameSession session, StudentLife life) {
-        if (!inventoryOpen) {
-            return;
-        }
+        if (!inventoryOpen || !inventoryChanged) return;
+        inventoryChanged = false;
         inventoryItemsTable.clearChildren();
         if (session.firstDay() != null) {
             inventoryItemsTable.add(new Label("Первый полёт", skin, "accent")).left().padBottom(4f).row();
@@ -272,7 +253,9 @@ public class HudOverlay extends Table {
             inventoryItemsTable.add(new Label("Задания", skin, "accent")).left().padBottom(4f).row();
         }
         for (StudyTask task : life.plan().activeTasks()) {
-            inventoryItemsTable.add(new Label(task.title() + " (" + task.game().title() + ")", skin, "small")).left().padBottom(2f).row();
+            Label taskLabel = new Label(task.title() + " (" + task.game().title() + ")", skin, "small");
+            taskLabel.setWrap(true);
+            inventoryItemsTable.add(taskLabel).width(GameConfig.INVENTORY_PANEL_WIDTH - 24).left().row();
         }
         inventoryItemsTable.add(new Label("Вещи", skin, "accent")).left().padTop(8f).padBottom(4f).row();
         List<InventorySlot> slots = session.inventory().slots();
