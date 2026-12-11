@@ -1,0 +1,66 @@
+package topit.arcade.platform;
+
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class PlatformLevelTest {
+    @Test public void canJumpAcrossEveryGapAndReachTheFlag() {
+        PlatformLevel level = new PlatformLevel();
+        for (int i = 0; i < PlatformLevel.LEDGES.size() - 1; i++) {
+            PlatformLevel.Ledge current = PlatformLevel.LEDGES.get(i);
+            PlatformLevel.Ledge next = PlatformLevel.LEDGES.get(i + 1);
+            for (int frame = 0; frame < 120 && level.x() < current.right() - 24; frame++)
+                level.update(1f / 60, 1, false, false);
+            level.update(1f / 60, 1, true, true);
+            for (int frame = 0; frame < 60; frame++) {
+                int direction = level.x() < next.left() + 8 ? 1 : 0;
+                level.update(1f / 60, direction, false, true);
+            }
+            assertEquals(next.top(), level.y(), 0.01f);
+        }
+        level.update(0.6f, 1, false, false);
+        assertTrue(level.won());
+    }
+
+    @Test public void pressingJumpAgainInMidairDoesNotExtendTheJump() {
+        PlatformLevel level = new PlatformLevel();
+        level.update(0.4f, 0, true, true);
+        float nearApex = level.y();
+        level.update(0.2f, 0, true, true);
+        assertTrue(level.y() < nearApex);
+        level.update(0.5f, 0, false, false);
+        assertEquals(PlatformLevel.LEDGES.get(0).top(), level.y(), 0.01f);
+    }
+
+    @Test public void releasingJumpEarlyMakesALowerArc() {
+        PlatformLevel tap = new PlatformLevel();
+        PlatformLevel hold = new PlatformLevel();
+        tap.update(0.05f, 0, true, true);
+        hold.update(0.05f, 0, true, true);
+        tap.update(0.2f, 0, false, false);
+        hold.update(0.2f, 0, false, true);
+        assertTrue(hold.y() > tap.y() + 25);
+    }
+
+    @Test public void runnerAcceleratesAndBrakesBeforeStopping() {
+        PlatformLevel level = new PlatformLevel();
+        float start = level.x();
+        level.update(0.1f, 1, false, false);
+        float first = level.x() - start;
+        level.update(0.1f, 1, false, false);
+        float released = level.x();
+        assertTrue(released - start - first > first);
+        level.update(0.3f, 0, false, false);
+        float stopped = level.x();
+        assertTrue(stopped > released);
+        level.update(0.2f, 0, false, false);
+        assertEquals(stopped, level.x(), 0.001f);
+    }
+
+    @Test public void walkingOffAnEdgeFallsThroughTheGap() {
+        PlatformLevel level = new PlatformLevel();
+        level.update(1f, 1, false, false);
+        assertTrue(level.finished());
+        assertFalse(level.won());
+    }
+}
