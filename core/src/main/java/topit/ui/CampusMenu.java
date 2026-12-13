@@ -8,6 +8,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import topit.TopItGame;
+import topit.assets.GameAudio;
 import topit.game.FirstDay;
 import topit.life.StudentLife;
 
@@ -44,8 +45,21 @@ public final class CampusMenu extends Table {
         else panel.add(new Label("Пауза", skin, "speaker")).padBottom(12).row();
         button(finished() ? "Свободная игра [Enter]" : "Продолжить [P]", this::close);
         if (life.canEndDay()) button("Завершить день [N]", this::nextDay);
+        addSoundSettings();
         button("Начать заново [R]", this::confirmRestart);
         button("Сохранить и выйти в меню [M]", this::leave);
+    }
+
+    private void addSoundSettings() {
+        GameAudio audio = game.assets().audio();
+        button("Громкость  " + audio.volume() + "% [V]", () -> {
+            audio.changeVolume();
+            open();
+        });
+        button("Музыка  " + (audio.musicEnabled() ? "вкл." : "выкл.") + " [B]", () -> {
+            audio.toggleMusic();
+            open();
+        });
     }
 
     private void showResults() {
@@ -77,7 +91,11 @@ public final class CampusMenu extends Table {
             if (pressed(Keys.ENTER)) restart();
             else if (pressed(Keys.ESCAPE)) open();
         } else if (pressed(Keys.ESCAPE) || pressed(Keys.P) || pressed(Keys.ENTER)) close();
-        else if (pressed(Keys.R)) confirmRestart();
+        else if (pressed(Keys.V) || pressed(Keys.B)) {
+            if (pressed(Keys.V)) game.assets().audio().changeVolume();
+            else game.assets().audio().toggleMusic();
+            open();
+        } else if (pressed(Keys.R)) confirmRestart();
         else if (pressed(Keys.M)) leave();
         else if (pressed(Keys.N) && life.canEndDay()) nextDay();
     }

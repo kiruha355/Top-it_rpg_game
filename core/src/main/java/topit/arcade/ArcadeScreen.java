@@ -71,6 +71,7 @@ public final class ArcadeScreen extends ScreenAdapter {
     private final HeartBar hearts;
     private final Runnable leave;
     private final Runnable save;
+    private final GameAssets assets;
     private final StudentLife life;
     private final FirstDay day;
     private boolean practice;
@@ -80,6 +81,7 @@ public final class ArcadeScreen extends ScreenAdapter {
 
     public ArcadeScreen(Painter painter, GameAssets assets, Map<String, Integer> bestScores, StudentLife life, Runnable leave, Runnable save, FirstDay day, MiniGameKind direct) {
         this.painter = painter;
+        this.assets = assets;
         hearts = new HeartBar(painter.pixel());
         hearts.setPosition(GameConfig.VIEWPORT_WIDTH - hearts.getPrefWidth() - HUD_LEFT, RESULT_Y - 20);
         this.bestScores = bestScores;
@@ -100,11 +102,11 @@ public final class ArcadeScreen extends ScreenAdapter {
             new Entry(
                 MiniGameKind.CHAMBER,
                 "WASD/стрелки - ходьба   Мышь+ЛКМ - огонь   Пробел - перекат   Enter - далее",
-                () -> new ChamberGame(viewport, assets.chamberSprites(), assets.chamberPulseSound())
+                () -> new ChamberGame(viewport, assets.chamberSprites(), assets.audio())
             ),
             new Entry(MiniGameKind.BLOCKS, "A/D - сдвиг   W - поворот   S - быстрее   или стрелки   Пробел - сброс", BlocksGame::new),
             new Entry(MiniGameKind.PLATFORM, "A/D или стрелки - бег    W, вверх или пробел - удерживай для высокого прыжка", PlatformGame::new),
-            new Entry(MiniGameKind.RHYTHM, "Стрелки или WASD - нажимать в такт у линии", () -> new RhythmGame(assets.rhythmClickSound()))
+            new Entry(MiniGameKind.RHYTHM, "Стрелки или WASD - нажимать в такт у линии", () -> new RhythmGame(assets.audio()))
         };
     }
 
@@ -184,6 +186,7 @@ public final class ArcadeScreen extends ScreenAdapter {
             round.togglePause();
         } else if (round.state() == State.PLAYING) {
             round.update(seconds);
+            if (round.state() == State.WON) assets.audio().play(topit.assets.GameAudio.Cue.WIN);
             if (round.state() == State.WON || round.state() == State.LOST) save.run();
         }
         return false;

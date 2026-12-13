@@ -13,6 +13,7 @@ import com.badlogic.gdx.utils.viewport.FitViewport;
 import topit.DirectionKey;
 import topit.TopItGame;
 import topit.assets.GameAssets;
+import topit.assets.GameAudio.Cue;
 import topit.arcade.MiniGameKind;
 import topit.game.FirstDay;
 import topit.game.CampusActions;
@@ -49,6 +50,7 @@ public class GameScreen extends ScreenAdapter {
     private final StudentLife life;
     private final WinterAtmosphere atmosphere = new WinterAtmosphere();
     private int shownDay;
+    private float stepTimer;
     private Npc dialogueTarget;
     private float courtyardX;
     private float courtyardY;
@@ -84,7 +86,10 @@ public class GameScreen extends ScreenAdapter {
         if (firstDay || saved != null) hud.hideIntro();
         hud.setCompactStats(session.world() == cofixWorld);
         this.ui.addActor(hud);
-        this.menu = new CofixMenu(assets.skin(), life.stats(), game::save);
+        this.menu = new CofixMenu(assets.skin(), life.stats(), () -> {
+            assets.audio().play(Cue.CASH);
+            game.save();
+        });
         this.ui.addActor(menu);
         pauseMenu = new CampusMenu(game, life, firstDay());
         this.ui.addActor(pauseMenu);
@@ -119,9 +124,15 @@ public class GameScreen extends ScreenAdapter {
     @Override
     public void show() {
         Gdx.input.setInputProcessor(ui);
+        assets.audio().campus(true);
         hud.invalidateInventory();
         followPlayer();
         refreshUi();
+    }
+
+    @Override
+    public void hide() {
+        assets.audio().campus(false);
     }
 
     @Override
@@ -200,10 +211,21 @@ public class GameScreen extends ScreenAdapter {
             handleInteractKey();
             return;
         }
+        movePlayer(seconds);
+        refreshUi();
+    }
+
+    private void movePlayer(float seconds) {
+        float x = session.player().x();
+        float y = session.player().y();
         float dx = Boolean.compare(DirectionKey.RIGHT.held(), DirectionKey.LEFT.held());
         float dy = Boolean.compare(DirectionKey.UP.held(), DirectionKey.DOWN.held());
         session.player().move(session.world(), dx, dy, seconds);
-        refreshUi();
+        stepTimer -= seconds;
+        if (stepTimer <= 0 && (x != session.player().x() || y != session.player().y())) {
+            assets.audio().play(Cue.STEP);
+            stepTimer = 0.32f;
+        }
     }
 
     private void handleDialogueKeys() {
@@ -251,6 +273,7 @@ public class GameScreen extends ScreenAdapter {
             }
             case STONE -> {
                 if (session.stone().collect(session)) {
+                    assets.audio().play(Cue.ITEM);
                     hud.invalidateInventory();
                     if (!hud.inventoryOpen()) hud.toggleInventory();
                 }
@@ -301,6 +324,7 @@ public class GameScreen extends ScreenAdapter {
 
     private void openNearestDialogue() {
         if (dialogueTarget != null && session.startDialogue(dialogueTarget)) {
+            assets.audio().play(Cue.TALK);
             game.save();
             refreshUi();
         }

@@ -3,7 +3,6 @@ package topit.assets;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.assets.AssetManager;
 import com.badlogic.gdx.assets.loaders.BitmapFontLoader;
-import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -22,6 +21,7 @@ public class GameAssets implements Disposable {
 
     private final AssetManager manager = new AssetManager();
     private Skin skin;
+    private final GameAudio audio = new GameAudio(manager);
 
     public void loadAll() {
         manager.load(GameConfig.COURTYARD_MAP_PATH, Texture.class);
@@ -33,8 +33,6 @@ public class GameAssets implements Disposable {
             manager.load(path, Texture.class);
         }
         manager.load(GameConfig.ARCADE_CHAMBER_SPRITES_PATH, Texture.class);
-        manager.load(GameConfig.ARCADE_CHAMBER_SOUND_PATH, Sound.class);
-        manager.load(GameConfig.ARCADE_RHYTHM_SOUND_PATH, Sound.class);
         BitmapFontLoader.BitmapFontParameter fontParams = new BitmapFontLoader.BitmapFontParameter();
         fontParams.minFilter = Texture.TextureFilter.Nearest;
         fontParams.magFilter = Texture.TextureFilter.Nearest;
@@ -70,12 +68,8 @@ public class GameAssets implements Disposable {
         return manager.get(GameConfig.ARCADE_CHAMBER_SPRITES_PATH, Texture.class);
     }
 
-    public Sound chamberPulseSound() {
-        return manager.get(GameConfig.ARCADE_CHAMBER_SOUND_PATH, Sound.class);
-    }
-
-    public Sound rhythmClickSound() {
-        return manager.get(GameConfig.ARCADE_RHYTHM_SOUND_PATH, Sound.class);
+    public GameAudio audio() {
+        return audio;
     }
 
     public BitmapFont pixelFont() {

@@ -1,6 +1,7 @@
 package topit.arcade.rhythm;
 
-import com.badlogic.gdx.audio.Sound;
+import topit.assets.GameAudio;
+import topit.config.GameConfig;
 import com.badlogic.gdx.graphics.Color;
 import topit.DirectionKey;
 import topit.arcade.MiniGame;
@@ -43,11 +44,11 @@ public final class RhythmGame implements MiniGame {
     private static final Color SUMMARY_BG = Painter.rgb(24, 34, 48);
 
     private final RhythmRound round = new RhythmRound();
-    private final Sound click;
+    private final GameAudio audio;
     private int lastBeat = -1;
 
-    public RhythmGame(Sound click) {
-        this.click = click;
+    public RhythmGame(GameAudio audio) {
+        this.audio = audio;
     }
 
     @Override public void update(float seconds) {
@@ -55,7 +56,7 @@ public final class RhythmGame implements MiniGame {
         int beat = round.beat();
         if (!round.finished() && beat != lastBeat) {
             float pitch = beat % BEATS_PER_MEASURE == 0 ? DOWNBEAT_PITCH : REGULAR_BEAT_PITCH;
-            click.play(METRONOME_VOLUME, pitch, 0f);
+            audio.effect(GameConfig.ARCADE_RHYTHM_SOUND_PATH, METRONOME_VOLUME, pitch);
             lastBeat = beat;
         }
         int pressed = -1;

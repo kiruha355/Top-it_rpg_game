@@ -2,7 +2,8 @@ package topit.arcade.chamber;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.badlogic.gdx.audio.Sound;
+import topit.assets.GameAudio;
+import topit.config.GameConfig;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.math.Rectangle;
@@ -53,12 +54,12 @@ public final class ChamberGame implements MiniGame {
     private final Vector2 target = new Vector2();
     private final Viewport viewport;
     private final Texture sprites;
-    private final Sound pulse;
+    private final GameAudio audio;
 
-    public ChamberGame(Viewport viewport, Texture sprites, Sound pulse) {
+    public ChamberGame(Viewport viewport, Texture sprites, GameAudio audio) {
         this.viewport = viewport;
         this.sprites = sprites;
-        this.pulse = pulse;
+        this.audio = audio;
     }
 
     @Override public void update(float seconds) {
@@ -70,7 +71,7 @@ public final class ChamberGame implements MiniGame {
             boolean buttonClicked = Gdx.input.justTouched() && isOverNextButton(target.x, target.y);
             if (keyNext || buttonClicked) {
                 room.advanceRoom();
-                pulse.play(KILL_VOLUME, KILL_PITCH, 0);
+                audio.effect(GameConfig.ARCADE_CHAMBER_SOUND_PATH, KILL_VOLUME, KILL_PITCH);
             }
             return;
         }
@@ -80,9 +81,9 @@ public final class ChamberGame implements MiniGame {
         int previousHealth = room.health, enemies = room.keepers.size();
         room.update(seconds, dx, dy, target, Gdx.input.isButtonPressed(Input.Buttons.LEFT),
                 Gdx.input.isKeyJustPressed(Input.Keys.SPACE));
-        if (room.health < previousHealth) pulse.play(HURT_VOLUME, HURT_PITCH, 0);
-        else if (room.keepers.size() < enemies) pulse.play(KILL_VOLUME, KILL_PITCH, 0);
-        else if (room.reload > previousReload) pulse.play(SHOT_VOLUME, SHOT_PITCH, 0);
+        if (room.health < previousHealth) audio.effect(GameConfig.ARCADE_CHAMBER_SOUND_PATH, HURT_VOLUME, HURT_PITCH);
+        else if (room.keepers.size() < enemies) audio.effect(GameConfig.ARCADE_CHAMBER_SOUND_PATH, KILL_VOLUME, KILL_PITCH);
+        else if (room.reload > previousReload) audio.effect(GameConfig.ARCADE_CHAMBER_SOUND_PATH, SHOT_VOLUME, SHOT_PITCH);
     }
 
     private boolean isOverNextButton(float x, float y) {
