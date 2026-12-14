@@ -3,27 +3,25 @@ package topit;
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Preferences;
+import com.badlogic.gdx.Input.Keys;
+import topit.config.GameConfig;
 import com.badlogic.gdx.Screen;
-import java.util.HashMap;
-import java.util.Map;
 import topit.arcade.ArcadeScreen;
 import topit.arcade.MiniGameKind;
 import topit.assets.GameAssets;
-import topit.game.StorySetup;
+import topit.game.Campus;
 import topit.game.CampusSave;
-import topit.life.StudentLife;
 import topit.screen.GameScreen;
 import topit.screen.MenuScreen;
 import topit.ui.Painter;
 
 public class TopItGame extends Game {
-    private final Map<String, Integer> arcadeBestScores = new HashMap<>();
+    private Campus campus;
     private Preferences saves;
     private String slot;
     private Painter painter;
     private GameAssets assets;
     private GameScreen gameScreen;
-    private StudentLife life;
     private final boolean skipMenu;
 
     public TopItGame() {
@@ -43,6 +41,18 @@ public class TopItGame extends Game {
         painter.attachFont(assets.pixelFont());
         if (skipMenu) startGame();
         else setScreen(new MenuScreen(this));
+    }
+
+    @Override
+    public void render() {
+        if (Gdx.input.isKeyJustPressed(Keys.F11) && Gdx.graphics.supportsDisplayModeChange()) {
+            if (Gdx.graphics.isFullscreen()) {
+                Gdx.graphics.setWindowedMode(GameConfig.VIEWPORT_WIDTH, GameConfig.VIEWPORT_HEIGHT);
+            } else {
+                Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
+            }
+        }
+        super.render();
     }
 
     public Painter painter() {
@@ -67,21 +77,20 @@ public class TopItGame extends Game {
 
     public void startGame(boolean story) {
         slot = slot(story);
-        CampusSave saved = null;
+        Campus loaded;
         if (hasSave(story)) {
             try {
-                saved = CampusSave.decode(saves.getString(slot));
+                loaded = load(story, CampusSave.decode(saves.getString(slot)));
             } catch (RuntimeException error) {
                 backupInvalidSave(error);
+                loaded = load(story, null);
             }
-        }
-        try {
-            start(story, saved);
-        } catch (RuntimeException error) {
-            if (saved == null) throw error;
-            backupInvalidSave(error);
-            start(story, null);
-        }
+        } else loaded = load(story, null);
+        start(loaded, hasSave(story));
+    }
+
+    private Campus load(boolean story, CampusSave saved) {
+        return new Campus(assets.createCourtyardWorld(), assets.createHallWorld(), assets.createCofixWorld(), story, saved);
     }
 
     private void backupInvalidSave(RuntimeException error) {
@@ -92,19 +101,20 @@ public class TopItGame extends Game {
     }
 
     public void restart() {
-        start(gameScreen.firstDay() != null, null);
+        start(load(campus.session.firstDay() != null, null), false);
         save();
     }
 
-    private void start(boolean story, CampusSave saved) {
-        life = story ? StudentLife.firstDay() : new StudentLife(StorySetup.createCurriculum());
-        gameScreen = new GameScreen(this, life, story, saved);
+    private void start(Campus loaded, boolean resumed) {
+        campus = loaded;
+        gameScreen = new GameScreen(this, campus, resumed);
         replaceScreen(gameScreen);
     }
 
     public void mainMenu() {
         save();
         gameScreen = null;
+        campus = null;
         replaceScreen(new MenuScreen(this));
     }
 
@@ -116,17 +126,17 @@ public class TopItGame extends Game {
 
     public void save() {
         if (gameScreen == null) return;
-        saves.putString(slot, gameScreen.snapshot().encode());
+        saves.putString(slot, campus.snapshot().encode());
         saves.flush();
     }
 
     public void openArcade(MiniGameKind direct) {
         if (getScreen() == gameScreen) {
-            setScreen(new ArcadeScreen(painter, assets, arcadeBestScores, life, this::returnFromArcade, this::save, gameScreen.firstDay(), direct));
+            setScreen(new ArcadeScreen(this, campus, direct));
         }
     }
 
-    private void returnFromArcade() {
+    public void returnFromArcade() {
         replaceScreen(gameScreen);
         save();
     }

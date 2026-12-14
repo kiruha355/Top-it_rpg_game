@@ -19,7 +19,7 @@ import topit.life.StudyTask;
 import topit.world.Npc;
 
 public class HudOverlay extends Table {
-    private static final String INTRO_TEXT = "Нажми E, чтобы поговорить со студенткой справа.";
+    private static final String INTRO_TEXT = "Поговори со студенткой справа [E]. Задания на сегодня лежат в рюкзаке [I].";
     private static final Color TIME_COLOR = Painter.rgb(245, 206, 102);
     private static final Color MONEY_COLOR = Painter.rgb(140, 226, 140);
     private static final Color FOOD_COLOR = Painter.rgb(250, 160, 90);

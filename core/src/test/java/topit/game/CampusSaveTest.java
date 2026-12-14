@@ -13,7 +13,43 @@ class CampusSaveTest {
     private final World yard = room(), hall = room(), cafe = room();
 
     private static World room() {
-        return new World(3200, 2700, 100, 100, new WalkMask(4, 800, 675, new boolean[800 * 675]));
+        boolean[] walkable = new boolean[800 * 675];
+        java.util.Arrays.fill(walkable, true);
+        return new World(3200, 2700, 100, 100, new WalkMask(4, 800, 675, walkable));
+    }
+
+    @Test
+    void savedCafeVisitReturnsToTheSameDoor() {
+        Campus campus = new Campus(yard, hall, cafe, true, null);
+        campus.session.player().setPosition(420, 510);
+        campus.travel(Campus.Action.CAFE);
+        campus.session.player().setPosition(453, 276);
+        Campus next = new Campus(yard, hall, cafe, true, CampusSave.decode(campus.snapshot().encode()));
+        assertSame(cafe, next.session.world());
+        assertEquals(453, next.session.player().x());
+        assertEquals(Campus.Action.FOOD, next.nearby());
+        next.travel(Campus.Action.EXIT);
+        assertSame(yard, next.session.world());
+        assertEquals(420, next.session.player().x());
+        assertEquals(510, next.session.player().y());
+    }
+
+    @Test
+    void studyCanBeCompletedWithoutWaitingForMidnight() {
+        Campus campus = new Campus(yard, hall, cafe, false, null);
+        for (int day = 1; day <= 3; day++) {
+            var life = campus.life;
+            assertEquals(day, life.clock().day());
+            if (day > 1) assertTrue(CofixFood.COMBO.buy(life.stats()));
+            for (var task : java.util.List.copyOf(life.plan().activeTasks())) {
+                assertEquals(StudentLife.TaskResult.PASSED, life.reportResult(task.game(), true));
+            }
+            if (day < 3) life.startNextDay();
+            campus = new Campus(yard, hall, cafe, false, CampusSave.decode(campus.snapshot().encode()));
+        }
+        assertTrue(campus.life.plan().allDone());
+        assertEquals(9, campus.life.plan().completedCount());
+        assertEquals(830, campus.life.stats().money());
     }
 
     @Test

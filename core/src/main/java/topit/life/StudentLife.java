@@ -80,6 +80,7 @@ public final class StudentLife {
     public void startNextDay() {
         if (!canEndDay() && !clock.dayOver()) return;
         clock.startNextDay();
+        failures.clear();
         stats.restoreEnergy();
         plan.releaseNextDay();
     }

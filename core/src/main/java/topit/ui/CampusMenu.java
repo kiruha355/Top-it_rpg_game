@@ -8,6 +8,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import topit.TopItGame;
+import topit.config.GameConfig;
 import topit.assets.GameAudio;
 import topit.game.FirstDay;
 import topit.life.StudentLife;
@@ -52,14 +53,18 @@ public final class CampusMenu extends Table {
 
     private void addSoundSettings() {
         GameAudio audio = game.assets().audio();
-        button("Громкость  " + audio.volume() + "% [V]", () -> {
-            audio.changeVolume();
-            open();
-        });
-        button("Музыка  " + (audio.musicEnabled() ? "вкл." : "выкл.") + " [B]", () -> {
-            audio.toggleMusic();
-            open();
-        });
+        button("Громкость  " + audio.volume() + "% [V]", this::changeVolume);
+        button("Музыка  " + (audio.musicEnabled() ? "вкл." : "выкл.") + " [B]", this::toggleMusic);
+    }
+
+    private void changeVolume() {
+        game.assets().audio().changeVolume();
+        open();
+    }
+
+    private void toggleMusic() {
+        game.assets().audio().toggleMusic();
+        open();
     }
 
     private void showResults() {
@@ -68,7 +73,7 @@ public final class CampusMenu extends Table {
         String result = story == null ? "Все работы сданы" : "Все испытания пройдены";
         panel.add(new Label(result, skin)).row();
         String stats = life.clock().timeText() + "     " + life.stats().money() + " руб.     "
-            + HudOverlay.amount(life.stats().energy()) + " / 5";
+            + "Силы " + HudOverlay.amount(life.stats().energy()) + " / " + GameConfig.MAX_ENERGY;
         panel.add(new Label(stats, skin, "accent")).pad(10).row();
     }
 
@@ -91,11 +96,9 @@ public final class CampusMenu extends Table {
             if (pressed(Keys.ENTER)) restart();
             else if (pressed(Keys.ESCAPE)) open();
         } else if (pressed(Keys.ESCAPE) || pressed(Keys.P) || pressed(Keys.ENTER)) close();
-        else if (pressed(Keys.V) || pressed(Keys.B)) {
-            if (pressed(Keys.V)) game.assets().audio().changeVolume();
-            else game.assets().audio().toggleMusic();
-            open();
-        } else if (pressed(Keys.R)) confirmRestart();
+        else if (pressed(Keys.V)) changeVolume();
+        else if (pressed(Keys.B)) toggleMusic();
+        else if (pressed(Keys.R)) confirmRestart();
         else if (pressed(Keys.M)) leave();
         else if (pressed(Keys.N) && life.canEndDay()) nextDay();
     }

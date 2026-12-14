@@ -7,7 +7,10 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
-import java.util.Map;
+import com.badlogic.gdx.Preferences;
+import topit.TopItGame;
+import topit.game.Campus;
+import topit.assets.GameAudio.Cue;
 import java.util.function.Supplier;
 import topit.arcade.blocks.BlocksGame;
 import topit.arcade.chamber.ChamberGame;
@@ -66,12 +69,10 @@ public final class ArcadeScreen extends ScreenAdapter {
 
     private final FitViewport viewport = new FitViewport(GameConfig.VIEWPORT_WIDTH, GameConfig.VIEWPORT_HEIGHT);
     private final Entry[] games;
-    private final Map<String, Integer> bestScores;
+    private final Preferences scores = Gdx.app.getPreferences("topit-scores");
     private final Painter painter;
     private final HeartBar hearts;
-    private final Runnable leave;
-    private final Runnable save;
-    private final GameAssets assets;
+    private final TopItGame game;
     private final StudentLife life;
     private final FirstDay day;
     private boolean practice;
@@ -79,18 +80,15 @@ public final class ArcadeScreen extends ScreenAdapter {
     private ArcadeRound round;
     private Entry selected;
 
-    public ArcadeScreen(Painter painter, GameAssets assets, Map<String, Integer> bestScores, StudentLife life, Runnable leave, Runnable save, FirstDay day, MiniGameKind direct) {
-        this.painter = painter;
-        this.assets = assets;
+    public ArcadeScreen(TopItGame game, Campus campus, MiniGameKind direct) {
+        this.game = game;
+        painter = game.painter();
         hearts = new HeartBar(painter.pixel());
         hearts.setPosition(GameConfig.VIEWPORT_WIDTH - hearts.getPrefWidth() - HUD_LEFT, RESULT_Y - 20);
-        this.bestScores = bestScores;
-        this.life = life;
-        this.day = day;
-        practice = day != null && direct == null;
-        this.leave = leave;
-        this.save = save;
-        games = entries(assets);
+        life = campus.life;
+        day = campus.session.firstDay();
+        practice = direct == null && (day != null || life.plan().allDone());
+        games = entries(game.assets());
         for (Entry entry : games) {
             if (entry.kind() == direct) start(entry);
         }
@@ -119,14 +117,14 @@ public final class ArcadeScreen extends ScreenAdapter {
 
     @Override public void render(float delta) {
         if (Gdx.input.isKeyJustPressed(Keys.ESCAPE)) {
-            leave.run();
+            game.returnFromArcade();
             return;
         }
         float seconds = Math.min(delta, GameConfig.MAX_FRAME_DELTA);
         if (round == null || round.state() != State.PAUSED) life.recover(seconds);
         if (round == null) selectGame();
         else if (handleRound(seconds)) {
-            leave.run();
+            game.returnFromArcade();
             return;
         }
         ScreenUtils.clear(BACKGROUND);
@@ -160,10 +158,14 @@ public final class ArcadeScreen extends ScreenAdapter {
 
     private static int rowBottom(int index) { return MENU_FIRST_ROW_Y - index * MENU_ROW_STEP; }
 
+    private boolean assigned(MiniGameKind kind) {
+        return day == null ? life.isTask(kind) : day.activeGame() == kind;
+    }
+
     private void start(Entry entry) {
         if (day != null && !day.unlocked(entry.kind())) return;
         endRound();
-        if (!practice && life.block() != StudentLife.Block.NONE) return;
+        if (!practice && assigned(entry.kind()) && life.block() != StudentLife.Block.NONE) return;
         selected = entry;
         round = new ArcadeRound(entry.create().get(), entry.kind(), life, day, practice);
     }
@@ -186,8 +188,8 @@ public final class ArcadeScreen extends ScreenAdapter {
             round.togglePause();
         } else if (round.state() == State.PLAYING) {
             round.update(seconds);
-            if (round.state() == State.WON) assets.audio().play(topit.assets.GameAudio.Cue.WIN);
-            if (round.state() == State.WON || round.state() == State.LOST) save.run();
+            if (round.state() == State.WON) game.assets().audio().play(Cue.WIN);
+            if (round.state() == State.WON || round.state() == State.LOST) game.save();
         }
         return false;
     }
@@ -204,7 +206,7 @@ public final class ArcadeScreen extends ScreenAdapter {
             case RESTING:
                 return life.restText();
             case HUNGRY:
-                return "Слишком голоден. Сначала поешь";
+                return "Перед сдачей задания поешь в Cofix у дома № 7.";
             default:
                 return null;
         }
@@ -212,7 +214,8 @@ public final class ArcadeScreen extends ScreenAdapter {
 
     private void endRound() {
         if (round == null) return;
-        if (round.game.tracksScore()) bestScores.merge(selected.title(), round.game.score(), Math::max);
+        String key = selected.kind().name();
+        if (round.game.score() > scores.getInteger(key)) scores.putInteger(key, round.game.score()).flush();
         round.game.dispose();
         round = null;
     }
@@ -228,10 +231,10 @@ public final class ArcadeScreen extends ScreenAdapter {
             painter.text(games[i].title(), MENU_LEFT + MENU_TITLE_OFFSET_X, y + MENU_TITLE_OFFSET_Y, TITLE_TEXT_SCALE);
             if (day != null && !day.unlocked(games[i].kind())) {
                 painter.text("закрыто", MENU_LEFT + MENU_TASK_OFFSET_X, y + MENU_INDEX_OFFSET_Y, SMALL_TEXT_SCALE, PAUSE_BORDER);
-            } else if (!practice && (life.isTask(games[i].kind()) || (day != null && day.activeGame() == games[i].kind()))) {
+            } else if (!practice && assigned(games[i].kind())) {
                 painter.text("задание", MENU_LEFT + MENU_TASK_OFFSET_X, y + MENU_INDEX_OFFSET_Y, SMALL_TEXT_SCALE, TASK_COLOR);
             }
-            int best = bestScores.getOrDefault(games[i].title(), 0);
+            int best = scores.getInteger(games[i].kind().name());
             if (best > 0) {
                 painter.text("Рекорд: " + best, MENU_LEFT + MENU_BEST_OFFSET_X, y + MENU_INDEX_OFFSET_Y, SMALL_TEXT_SCALE, RECORD_COLOR);
             }

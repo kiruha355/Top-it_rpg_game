@@ -1,6 +1,7 @@
 package topit.screen;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.Stage;
@@ -18,8 +19,10 @@ import topit.config.GameConfig;
 
 public class MenuScreen extends ScreenAdapter {
     private final Stage stage;
+    private final TopItGame game;
 
     public MenuScreen(TopItGame game) {
+        this.game = game;
         Skin skin = game.assets().skin();
         stage = new Stage(new FitViewport(GameConfig.VIEWPORT_WIDTH, GameConfig.VIEWPORT_HEIGHT), game.painter().batch());
 
@@ -40,7 +43,9 @@ public class MenuScreen extends ScreenAdapter {
         root.add(play).size(GameConfig.MENU_PLAY_BUTTON_WIDTH, GameConfig.MENU_PLAY_BUTTON_HEIGHT).row();
         String titleStudy = game.hasSave(false) ? "Продолжить учёбу" : "Учёба";
         TextButton study = Buttons.create(skin, titleStudy, "default", () -> Gdx.app.postRunnable(() -> game.startGame(false)));
-        root.add(study).size(GameConfig.MENU_PLAY_BUTTON_WIDTH, 44).padTop(14);
+        root.add(study).size(GameConfig.MENU_PLAY_BUTTON_WIDTH, 44).padTop(14).row();
+        Label keys = new Label("1, 2   Выбор режима       F11   На весь экран", skin, "small");
+        root.add(keys).padTop(24);
         stage.addActor(root);
     }
 
@@ -51,6 +56,11 @@ public class MenuScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
+        if (Gdx.input.isKeyJustPressed(Keys.ENTER) || Gdx.input.isKeyJustPressed(Keys.NUM_1)) {
+            Gdx.app.postRunnable(game::startGame);
+        } else if (Gdx.input.isKeyJustPressed(Keys.NUM_2)) {
+            Gdx.app.postRunnable(() -> game.startGame(false));
+        }
         ScreenUtils.clear(Color.BLACK);
         stage.getViewport().apply();
         stage.act(delta);

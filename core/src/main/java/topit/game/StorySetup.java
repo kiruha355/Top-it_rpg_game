@@ -17,9 +17,9 @@ import topit.world.World;
 import java.util.List;
 
 public final class StorySetup {
-    private static final String QUEST_INTRO_ID = "intro_campus";
+    static final String QUEST_INTRO_ID = "intro_campus";
     private static final String ITEM_PASS_ID = "student_pass";
-    private static final String FLAG_INTRO_TALKED = "intro_talked";
+    static final String FLAG_INTRO_TALKED = "intro_talked";
 
     private StorySetup() {
     }

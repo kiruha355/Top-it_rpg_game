@@ -17,7 +17,7 @@ import topit.world.World;
 import topit.config.GameConfig;
 
 public final class FirstDay {
-    private static final String QUEST = "first_flight";
+    static final String QUEST = "first_flight";
     private static final String LAUNCH = "start_trial";
     private static final String BADGE = "flight_badge";
 
@@ -84,7 +84,7 @@ public final class FirstDay {
         return quest.status() == QuestStatus.COMPLETED;
     }
 
-    public int completedCount() {
+    private int completedCount() {
         return Math.max(0, quest.currentStageIndex() - 1);
     }
 
@@ -203,7 +203,7 @@ public final class FirstDay {
     }
 
     public boolean pass(MiniGameKind game) {
-        if (game == null || game != activeGame()) return false;
+        if (game == null || game != activeGame() || life.block() != StudentLife.Block.NONE) return false;
         life.rewardTask(game);
         life.clock().advance(90 * GameConfig.REAL_SECONDS_PER_GAME_MINUTE);
         accepted = false;

@@ -197,5 +197,4 @@ public final class ChamberGame implements MiniGame {
     @Override public boolean trialPassed() { return room.roomCleared(); }
     @Override public boolean passed() { return room.won(); }
     @Override public int score() { return room.score(); }
-    @Override public boolean tracksScore() { return true; }
 }

@@ -78,5 +78,4 @@ public final class SnakeGame implements MiniGame {
     @Override public boolean trialPassed() { return snake.foodEaten() >= 3; }
     @Override public boolean passed() { return snake.won() || snake.foodEaten() >= PASS_FOOD_EATEN; }
     @Override public int score() { return snake.score(); }
-    @Override public boolean tracksScore() { return true; }
 }

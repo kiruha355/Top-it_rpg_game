@@ -16,12 +16,10 @@ import topit.assets.GameAssets;
 import topit.assets.GameAudio.Cue;
 import topit.arcade.MiniGameKind;
 import topit.game.FirstDay;
-import topit.game.CampusActions;
-import topit.game.CampusSave;
-import topit.game.CampusActions.Action;
+import topit.game.Campus;
+import topit.game.Campus.Action;
 import topit.config.GameConfig;
 import topit.game.GameSession;
-import topit.game.StorySetup;
 import topit.life.StudentLife;
 import topit.ui.HudOverlay;
 import topit.ui.CofixMenu;
@@ -29,16 +27,12 @@ import topit.ui.CampusMenu;
 import topit.ui.WinterAtmosphere;
 import topit.ui.WorldRenderer;
 import topit.world.Npc;
-import topit.world.World;
 
 public class GameScreen extends ScreenAdapter {
     private final TopItGame game;
     private final GameAssets assets;
-    private final World courtyardWorld;
-    private final World hallWorld;
-    private final World cofixWorld;
     private final GameSession session;
-    private final CampusActions actions;
+    private final Campus campus;
     private final OrthographicCamera camera = new OrthographicCamera();
     private final FitViewport viewport = new FitViewport(GameConfig.VIEWPORT_WIDTH, GameConfig.VIEWPORT_HEIGHT, camera);
     private final WorldRenderer renderer;
@@ -52,26 +46,14 @@ public class GameScreen extends ScreenAdapter {
     private int shownDay;
     private float stepTimer;
     private Npc dialogueTarget;
-    private float courtyardX;
-    private float courtyardY;
-    private float hallX;
-    private float hallY;
 
-    public GameScreen(TopItGame game, StudentLife life, boolean firstDay, CampusSave saved) {
+    public GameScreen(TopItGame game, Campus campus, boolean resumed) {
         this.game = game;
-        this.life = life;
-        this.assets = game.assets();
-        this.courtyardWorld = assets.createCourtyardWorld();
-        this.hallWorld = assets.createHallWorld();
-        this.cofixWorld = assets.createCofixWorld();
-        this.courtyardX = courtyardWorld.spawnX();
-        this.courtyardY = courtyardWorld.spawnY();
-        this.hallX = hallWorld.spawnX();
-        this.hallY = hallWorld.spawnY();
-        this.session = StorySetup.createSession(courtyardWorld, hallWorld, cofixWorld, firstDay ? life : null);
-        if (saved != null) restore(saved);
-        this.shownDay = life.clock().day();
-        this.actions = new CampusActions(session, courtyardWorld, hallWorld, cofixWorld);
+        this.campus = campus;
+        session = campus.session;
+        life = campus.life;
+        assets = game.assets();
+        shownDay = life.clock().day();
         this.renderer = new WorldRenderer(game.painter(), assets);
         this.ui = new Stage(new FitViewport(GameConfig.VIEWPORT_WIDTH, GameConfig.VIEWPORT_HEIGHT), game.painter().batch());
         this.hud = new HudOverlay(
@@ -80,11 +62,11 @@ public class GameScreen extends ScreenAdapter {
             this::advanceDialogue,
             this::chooseDialogueOption,
             this::triggerLocationAction,
-            this::returnToCourtyard,
+            () -> travel(Action.EXIT),
             this::pause
         );
-        if (firstDay || saved != null) hud.hideIntro();
-        hud.setCompactStats(session.world() == cofixWorld);
+        if (firstDay() != null || resumed) hud.hideIntro();
+        hud.setCompactStats(session.world() == campus.cafe);
         this.ui.addActor(hud);
         this.menu = new CofixMenu(assets.skin(), life.stats(), () -> {
             assets.audio().play(Cue.CASH);
@@ -94,27 +76,6 @@ public class GameScreen extends ScreenAdapter {
         pauseMenu = new CampusMenu(game, life, firstDay());
         this.ui.addActor(pauseMenu);
         refreshUi();
-    }
-
-    public CampusSave snapshot() {
-        CampusSave save = CampusSave.capture(session, life, courtyardWorld, hallWorld);
-        save.yardX = courtyardX;
-        save.yardY = courtyardY;
-        save.hallX = hallX;
-        save.hallY = hallY;
-        return save;
-    }
-
-    private void restore(CampusSave saved) {
-        saved.restore(session, life, courtyardWorld, hallWorld, cofixWorld);
-        if (courtyardWorld.canStand(saved.yardX, saved.yardY, GameConfig.PLAYER_HALF_SIZE)) {
-            courtyardX = saved.yardX;
-            courtyardY = saved.yardY;
-        }
-        if (hallWorld.canStand(saved.hallX, saved.hallY, GameConfig.PLAYER_HALF_SIZE)) {
-            hallX = saved.hallX;
-            hallY = saved.hallY;
-        }
     }
 
     public FirstDay firstDay() {
@@ -142,7 +103,7 @@ public class GameScreen extends ScreenAdapter {
         viewport.apply();
         renderer.render(camera, background(), session, hud.inventoryOpen() ? null : dialogueTarget);
         ui.getViewport().apply();
-        if (session.world() == courtyardWorld) {
+        if (session.world() == campus.yard) {
             atmosphere.draw(game.painter(), ui.getCamera().combined, life.clock().lightPhase());
         }
         hud.setVisible(!pauseMenu.isVisible());
@@ -151,8 +112,8 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private Texture background() {
-        if (session.world() == hallWorld) return assets.hallTexture();
-        if (session.world() == cofixWorld) return assets.cofixTexture();
+        if (session.world() == campus.hall) return assets.hallTexture();
+        if (session.world() == campus.cafe) return assets.cofixTexture();
         return assets.courtyardTexture();
     }
 
@@ -194,8 +155,8 @@ public class GameScreen extends ScreenAdapter {
         if (hud.introVisible() && (pressed(Keys.ANY_KEY) || Gdx.input.justTouched())) hud.hideIntro();
         if (pressed(Keys.ESCAPE)) {
             if (hud.inventoryOpen()) hud.toggleInventory();
-            else if (session.world() == courtyardWorld) pauseMenu.open();
-            else returnToCourtyard();
+            else if (session.world() == campus.yard) pauseMenu.open();
+            else travel(Action.EXIT);
             return;
         }
         if (pressed(Keys.I)) hud.toggleInventory();
@@ -253,20 +214,22 @@ public class GameScreen extends ScreenAdapter {
         shownDay = life.clock().day();
         hud.invalidateInventory();
         session.closeDialogue();
-        returnToCourtyard();
+        if (session.world() != campus.yard) campus.travel(Action.EXIT);
+        hud.setCompactStats(false);
         session.player().reset(session.world());
         game.save();
         refreshUi();
     }
 
     private void handleInteractKey() {
-        dialogueTarget = actions.target(actions.nearby());
+        dialogueTarget = campus.target(campus.nearby());
         if (dialogueTarget != null) openNearestDialogue();
         else triggerLocationAction();
     }
 
     private void triggerLocationAction() {
-        switch (actions.nearby()) {
+        Action action = campus.nearby();
+        switch (action) {
             case FOOD -> {
                 if (hud.inventoryOpen()) hud.toggleInventory();
                 menu.open();
@@ -279,37 +242,22 @@ public class GameScreen extends ScreenAdapter {
                 }
             }
             case ARCADE -> Gdx.app.postRunnable(() -> game.openArcade(null));
-            case HALL -> enter(hallWorld, hallX, hallY);
-            case CAFE -> enter(cofixWorld, cofixWorld.spawnX(), cofixWorld.spawnY());
-            case EXIT -> returnToCourtyard();
-            case NONE -> { }
+            case HALL, CAFE, EXIT -> {
+                travel(action);
+                return;
+            }
+            case NONE -> { return; }
         }
         game.save();
         refreshUi();
     }
 
-    private void enter(World room, float x, float y) {
-        courtyardX = session.player().x();
-        courtyardY = session.player().y();
-        session.changeWorld(room, x, y);
+    private void travel(Action action) {
+        campus.travel(action);
         hud.invalidateInventory();
-        hud.setCompactStats(room == cofixWorld);
+        hud.setCompactStats(session.world() == campus.cafe);
         followPlayer();
-        refreshUi();
-    }
-
-    private void returnToCourtyard() {
-        menu.setVisible(false);
-        if (session.world() == courtyardWorld) return;
-        if (session.world() == hallWorld) {
-            hallX = session.player().x();
-            hallY = session.player().y();
-        }
-        session.changeWorld(courtyardWorld, courtyardX, courtyardY);
         game.save();
-        hud.invalidateInventory();
-        hud.setCompactStats(false);
-        followPlayer();
         refreshUi();
     }
 
@@ -351,9 +299,9 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void refreshUi() {
-        Action action = menu.isVisible() ? Action.NONE : actions.nearby();
-        dialogueTarget = menu.isVisible() ? null : actions.target(action);
-        String exit = session.world() == courtyardWorld ? null : action == Action.EXIT ? "Во двор [E, Esc]" : "Во двор [Esc]";
+        Action action = menu.isVisible() ? Action.NONE : campus.nearby();
+        dialogueTarget = menu.isVisible() ? null : campus.target(action);
+        String exit = session.world() == campus.yard ? null : action == Action.EXIT ? "Во двор [E, Esc]" : "Во двор [Esc]";
         hud.refresh(session, life, dialogueTarget == null ? action.label : null, exit, dialogueTarget);
     }
 
