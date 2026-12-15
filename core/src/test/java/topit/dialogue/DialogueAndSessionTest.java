@@ -32,7 +32,7 @@ class DialogueAndSessionTest {
     @Test
     void supportsMultiPageBranchingAndQuestItemEffects() {
         GameSession session = new GameSession(createTestWorld());
-        session.registerItem(new Item("coffee", "Кофе", "Латте", true));
+        session.registerItem(new Item("coffee", "Кофе", true));
         session.questLog().register(new Quest(
             "q1",
             "Кофе-брейк",

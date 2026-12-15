@@ -23,7 +23,6 @@ final class Chamber {
     static final int PLAYER_MAX_HEALTH = 3;
     static final int KEEPER_MAX_HEALTH = 3;
     static final int FINAL_ROOM_KEEPER_HEALTH = 4;
-    static final int INITIAL_KEEPER_COUNT = 3;
     static final float PLAYER_RELOAD_SECONDS = 0.19f;
     static final float ENEMY_ORB_SPEED = 120f;
     static final List<Rectangle> PILLARS = Collections.unmodifiableList(Arrays.asList(

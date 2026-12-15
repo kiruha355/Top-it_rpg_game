@@ -1,7 +1,5 @@
 package topit.quest;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -19,7 +17,7 @@ public class Quest {
         if (stages.isEmpty()) {
             throw new IllegalArgumentException("Quest must have at least one stage");
         }
-        this.stages = Collections.unmodifiableList(new ArrayList<>(stages));
+        this.stages = List.copyOf(stages);
     }
 
     public String id() {
@@ -28,10 +26,6 @@ public class Quest {
 
     public String title() {
         return title;
-    }
-
-    public List<QuestStage> stages() {
-        return stages;
     }
 
     public QuestStatus status() {

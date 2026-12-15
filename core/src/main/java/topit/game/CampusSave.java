@@ -35,11 +35,11 @@ public final class CampusSave {
 
     public void restore(GameSession session, StudentLife student, World yard, World hall, World cafe) {
         student.restore(life);
-        Quest quest = session.questLog().get(questId);
-        if (finished) quest.complete();
-        else if (!quest.advanceToStage(stageId)) throw new IllegalArgumentException(stageId);
+        boolean restored = finished ? session.questLog().completeQuest(questId)
+            : session.questLog().advanceToStage(questId, stageId);
+        if (!restored) throw new IllegalArgumentException(questId);
         if (session.firstDay() != null) session.firstDay().restore(accepted);
-        else if (finished || quest.currentStageIndex() > 0) session.setFlag(StorySetup.FLAG_INTRO_TALKED);
+        else if (finished || session.questLog().get(questId).currentStageIndex() > 0) session.setFlag(StorySetup.FLAG_INTRO_TALKED);
         session.stone().restore(session, collected, hasStone);
         World target = switch (room) {
             case YARD -> yard;

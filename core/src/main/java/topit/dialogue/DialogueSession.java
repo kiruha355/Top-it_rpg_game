@@ -20,10 +20,6 @@ public class DialogueSession {
         this.finished = false;
     }
 
-    public Dialogue dialogue() {
-        return dialogue;
-    }
-
     public boolean isFinished() {
         return finished;
     }
@@ -73,11 +69,7 @@ public class DialogueSession {
             return;
         }
         currentNode.applyOnComplete(context);
-        if (currentNode.nextNodeId() != null) {
-            moveToNode(currentNode.nextNodeId());
-        } else {
-            finished = true;
-        }
+        finished = true;
     }
 
     public void choose(int index) {
@@ -92,14 +84,10 @@ public class DialogueSession {
         currentNode.applyOnComplete(context);
         choice.applyEffects(context);
         if (choice.nextNodeId() != null) {
-            moveToNode(choice.nextNodeId());
+            currentNode = dialogue.node(choice.nextNodeId());
+            lineIndex = 0;
         } else {
             finished = true;
         }
-    }
-
-    private void moveToNode(String nodeId) {
-        currentNode = dialogue.node(nodeId);
-        lineIndex = 0;
     }
 }

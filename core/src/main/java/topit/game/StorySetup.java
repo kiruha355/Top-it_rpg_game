@@ -45,12 +45,7 @@ public final class StorySetup {
     public static GameSession createSession(World courtyard, World hall, World cofix, StudentLife firstDayLife) {
         GameSession session = new GameSession(courtyard);
 
-        Item studentPass = new Item(
-            ITEM_PASS_ID,
-            "Студенческий билет",
-            "Пропуск в главный учебный корпус МАИ.",
-            false
-        );
+        Item studentPass = new Item(ITEM_PASS_ID, "Студенческий билет", false);
         session.registerItem(studentPass);
         session.inventory().addItem(studentPass, 1);
 

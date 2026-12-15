@@ -1,8 +1,5 @@
 package topit.dialogue;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 import java.util.Objects;
 
 public final class DialogueEffect {
@@ -50,16 +47,6 @@ public final class DialogueEffect {
 
     public static Builder builder() {
         return new Builder();
-    }
-
-    public static List<DialogueEffect> emptyList() {
-        return Collections.emptyList();
-    }
-
-    public static List<DialogueEffect> singleton(DialogueEffect effect) {
-        List<DialogueEffect> list = new ArrayList<>(1);
-        list.add(Objects.requireNonNull(effect, "effect"));
-        return Collections.unmodifiableList(list);
     }
 
     public static final class Builder {

@@ -74,8 +74,4 @@ public class QuestLog {
         }
         return Collections.unmodifiableList(result);
     }
-
-    public List<Quest> allQuests() {
-        return Collections.unmodifiableList(new ArrayList<>(quests.values()));
-    }
 }

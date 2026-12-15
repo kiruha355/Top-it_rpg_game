@@ -95,12 +95,4 @@ public class Inventory {
     public List<InventorySlot> slots() {
         return Collections.unmodifiableList(slots);
     }
-
-    public boolean isEmpty() {
-        return slots.isEmpty();
-    }
-
-    public void clear() {
-        slots.clear();
-    }
 }

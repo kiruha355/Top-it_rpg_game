@@ -67,7 +67,7 @@ public final class FirstDay {
         quest = new Quest(QUEST, "Первый полёт", stages);
         session.questLog().register(quest);
         session.startQuest(QUEST);
-        session.registerItem(new Item(BADGE, "Допуск к полётам", "Выдан за прохождение отбора в лётную группу.", false));
+        session.registerItem(new Item(BADGE, "Допуск к полётам", false));
     }
 
     private Trial current() {
@@ -78,6 +78,10 @@ public final class FirstDay {
     void restore(boolean accepted) {
         this.accepted = accepted && current() != null && !lunchBreak();
         if (finished()) session.giveItem(BADGE);
+    }
+
+    public String title() {
+        return quest.title();
     }
 
     public boolean finished() {

@@ -51,14 +51,6 @@ public class WalkMask {
         return cellSize;
     }
 
-    public int columns() {
-        return columns;
-    }
-
-    public int rows() {
-        return rows;
-    }
-
     public boolean isWalkable(float x, float y) {
         if (x < 0 || y < 0) {
             return false;

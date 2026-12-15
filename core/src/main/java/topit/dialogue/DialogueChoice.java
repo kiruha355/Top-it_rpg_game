@@ -1,7 +1,6 @@
 package topit.dialogue;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -17,7 +16,7 @@ public final class DialogueChoice {
         this.nextNodeId = builder.nextNodeId;
         this.requiredFlag = builder.requiredFlag;
         this.requiredItemId = builder.requiredItemId;
-        this.effects = Collections.unmodifiableList(new ArrayList<>(builder.effects));
+        this.effects = List.copyOf(builder.effects);
     }
 
     public String label() {

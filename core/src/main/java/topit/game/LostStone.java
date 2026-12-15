@@ -10,7 +10,7 @@ import topit.world.World;
 public final class LostStone {
     public static final int X = 428;
     public static final int Y = 1818;
-    private static final Item STONE = new Item("stone", "Гладкий камень", "На камне вырезан маленький самолёт.", false);
+    private static final Item STONE = new Item("stone", "Гладкий камень", false);
     private final World courtyard;
     private boolean pickedUp;
 

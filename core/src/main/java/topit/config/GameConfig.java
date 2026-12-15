@@ -86,9 +86,6 @@ public final class GameConfig {
     public static final float HUD_PADDING = 12f;
     public static final float HUD_ACTION_BUTTON_WIDTH = 180f;
     public static final float HUD_ACTION_BUTTON_HEIGHT = 44f;
-    public static final float HUD_INVENTORY_BUTTON_WIDTH = 156f;
-    public static final float HUD_INVENTORY_BUTTON_HEIGHT = 38f;
-    public static final float DIALOGUE_PANEL_HEIGHT = 156f;
     public static final float DIALOGUE_PORTRAIT_SIZE = 64f;
     public static final float DIALOGUE_NEXT_BUTTON_WIDTH = 160f;
     public static final float DIALOGUE_NEXT_BUTTON_HEIGHT = 38f;

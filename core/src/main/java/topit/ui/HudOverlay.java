@@ -239,7 +239,7 @@ public class HudOverlay extends Table {
         inventoryChanged = false;
         inventoryItemsTable.clearChildren();
         if (session.firstDay() != null) {
-            inventoryItemsTable.add(new Label("Первый полёт", skin, "accent")).left().padBottom(4f).row();
+            inventoryItemsTable.add(new Label(session.firstDay().title(), skin, "accent")).left().padBottom(4f).row();
             Label next = new Label(session.firstDay().objective(), skin, "small");
             next.setWrap(true);
             inventoryItemsTable.add(next).width(GameConfig.INVENTORY_PANEL_WIDTH - 24).left().row();

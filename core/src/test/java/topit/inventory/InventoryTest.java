@@ -7,8 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InventoryTest {
-    private final Item coffee = new Item("coffee", "Кофе", "Бодрящий раф", true);
-    private final Item pass = new Item("pass", "Пропуск", "Студенческий билет", false);
+    private final Item coffee = new Item("coffee", "Кофе", true);
+    private final Item pass = new Item("pass", "Пропуск", false);
 
     @Test
     void stacksStackableItemsIntoSingleSlot() {

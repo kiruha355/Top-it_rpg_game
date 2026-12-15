@@ -61,11 +61,6 @@ public final class Dialogue {
             this.id = id;
         }
 
-        public Builder startNode(String startNodeId) {
-            this.startNodeId = startNodeId;
-            return this;
-        }
-
         public Builder addNode(DialogueNode node) {
             Objects.requireNonNull(node, "node");
             if (startNodeId == null) {
