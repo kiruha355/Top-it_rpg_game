@@ -3,22 +3,49 @@ package topit.dialogue;
 import java.util.Objects;
 
 public final class DialogueEffect {
-    private final boolean once;
-    private final String setFlag;
-    private final String giveItemId;
-    private final String takeItemId;
-    private final String startQuestId;
-    private final String advanceQuestId;
-    private final String completeQuestId;
+    private boolean once;
+    private String setFlag;
+    private String giveItemId;
+    private String takeItemId;
+    private String startQuestId;
+    private String advanceQuestId;
+    private String completeQuestId;
 
-    private DialogueEffect(Builder builder) {
-        this.once = builder.once;
-        this.setFlag = builder.setFlag;
-        this.giveItemId = builder.giveItemId;
-        this.takeItemId = builder.takeItemId;
-        this.startQuestId = builder.startQuestId;
-        this.advanceQuestId = builder.advanceQuestId;
-        this.completeQuestId = builder.completeQuestId;
+    public DialogueEffect setFlagOnce(String flag) {
+        this.once = true;
+        this.setFlag = Objects.requireNonNull(flag, "flag");
+        return this;
+    }
+
+    public DialogueEffect setFlag(String flag) {
+        this.once = false;
+        this.setFlag = flag;
+        return this;
+    }
+
+    public DialogueEffect giveItem(String itemId) {
+        this.giveItemId = itemId;
+        return this;
+    }
+
+    public DialogueEffect takeItem(String itemId) {
+        this.takeItemId = itemId;
+        return this;
+    }
+
+    public DialogueEffect startQuest(String questId) {
+        this.startQuestId = questId;
+        return this;
+    }
+
+    public DialogueEffect advanceQuest(String questId) {
+        this.advanceQuestId = questId;
+        return this;
+    }
+
+    public DialogueEffect completeQuest(String questId) {
+        this.completeQuestId = questId;
+        return this;
     }
 
     public void apply(DialogueContext context) {
@@ -42,61 +69,6 @@ public final class DialogueEffect {
         }
         if (completeQuestId != null) {
             context.completeQuest(completeQuestId);
-        }
-    }
-
-    public static Builder builder() {
-        return new Builder();
-    }
-
-    public static final class Builder {
-        private boolean once;
-        private String setFlag;
-        private String giveItemId;
-        private String takeItemId;
-        private String startQuestId;
-        private String advanceQuestId;
-        private String completeQuestId;
-
-        public Builder setFlagOnce(String flag) {
-            this.once = true;
-            this.setFlag = Objects.requireNonNull(flag, "flag");
-            return this;
-        }
-
-        public Builder setFlag(String flag) {
-            this.once = false;
-            this.setFlag = flag;
-            return this;
-        }
-
-        public Builder giveItem(String itemId) {
-            this.giveItemId = itemId;
-            return this;
-        }
-
-        public Builder takeItem(String itemId) {
-            this.takeItemId = itemId;
-            return this;
-        }
-
-        public Builder startQuest(String questId) {
-            this.startQuestId = questId;
-            return this;
-        }
-
-        public Builder advanceQuest(String questId) {
-            this.advanceQuestId = questId;
-            return this;
-        }
-
-        public Builder completeQuest(String questId) {
-            this.completeQuestId = questId;
-            return this;
-        }
-
-        public DialogueEffect build() {
-            return new DialogueEffect(this);
         }
     }
 }

@@ -165,34 +165,31 @@ public final class FirstDay {
     }
 
     private Dialogue introduction(String speaker) {
-        return Dialogue.builder("meet")
-            .addNode(DialogueNode.builder("start")
-                .addLine(speaker, "Привет! Сегодня набирают первокурсников в лётную группу. Хочешь попробовать?")
-                .addChoice(DialogueChoice.builder("Как пройти отбор?").nextNode("directions").build())
-                .addChoice(DialogueChoice.builder("Позже").build()).build())
-            .addNode(DialogueNode.builder("directions")
-                .addLine(speaker, "Нужно пройти пять испытаний. Начни с охранника в ГУКе. Подойди к синим дверям за нами и нажми E.")
-                .addLine(speaker, "Студенческий уже в рюкзаке. Когда сдашь последнее испытание, приходи ко мне за допуском.")
-                .addEffect(DialogueEffect.builder().advanceQuest(QUEST).build()).build())
-            .build();
+        DialogueNode start = new DialogueNode("start")
+            .line(speaker, "Привет! Сегодня набирают первокурсников в лётную группу. Хочешь попробовать?")
+            .choice(new DialogueChoice("Как пройти отбор?", "directions"))
+            .choice(new DialogueChoice("Позже"));
+        DialogueNode directions = new DialogueNode("directions")
+            .line(speaker, "Нужно пройти пять испытаний. Начни с охранника в ГУКе. Подойди к синим дверям за нами и нажми E.")
+            .line(speaker, "Студенческий уже в рюкзаке. Когда сдашь последнее испытание, приходи ко мне за допуском.")
+            .effect(new DialogueEffect().advanceQuest(QUEST));
+        return new Dialogue("meet", start, directions);
     }
 
     private Dialogue award(String speaker) {
-        return Dialogue.builder("finish")
-            .addNode(DialogueNode.builder("start")
-                .addLine(speaker, "Все пять испытаний сданы! Держи допуск к полётам. Завтра встречаемся у самолёта.")
-                .addEffect(DialogueEffect.builder().giveItem(BADGE).completeQuest(QUEST).build()).build())
-            .build();
+        DialogueNode start = new DialogueNode("start")
+            .line(speaker, "Все пять испытаний сданы! Держи допуск к полётам. Завтра встречаемся у самолёта.")
+            .effect(new DialogueEffect().giveItem(BADGE).completeQuest(QUEST));
+        return new Dialogue("finish", start);
     }
 
     private Dialogue briefing(String speaker, Trial trial) {
-        return Dialogue.builder("trial")
-            .addNode(DialogueNode.builder("start")
-                .addLine(speaker, trial.briefing())
-                .addLine(speaker, trial.goal())
-                .addChoice(DialogueChoice.builder("Начать").addEffect(DialogueEffect.builder().setFlag(LAUNCH).build()).build())
-                .addChoice(DialogueChoice.builder("Позже").build()).build())
-            .build();
+        DialogueNode start = new DialogueNode("start")
+            .line(speaker, trial.briefing())
+            .line(speaker, trial.goal())
+            .choice(new DialogueChoice("Начать").effect(new DialogueEffect().setFlag(LAUNCH)))
+            .choice(new DialogueChoice("Позже"));
+        return new Dialogue("trial", start);
     }
 
     public MiniGameKind takeLaunch() {

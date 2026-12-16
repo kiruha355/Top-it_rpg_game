@@ -10,6 +10,23 @@ public final class Dialogue {
     private final String startNodeId;
     private final Map<String, DialogueNode> nodes;
 
+    public Dialogue(String id, DialogueNode... nodes) {
+        this.id = Objects.requireNonNull(id, "id");
+        if (nodes == null || nodes.length == 0) {
+            throw new IllegalArgumentException("Dialogue has no nodes: " + id);
+        }
+        Map<String, DialogueNode> map = new LinkedHashMap<>();
+        for (DialogueNode node : nodes) {
+            Objects.requireNonNull(node, "node");
+            if (node.lines().isEmpty()) {
+                throw new IllegalArgumentException("DialogueNode must have at least one line: " + node.id());
+            }
+            map.put(node.id(), node);
+        }
+        this.startNodeId = nodes[0].id();
+        this.nodes = Collections.unmodifiableMap(map);
+    }
+
     private Dialogue(String id, String startNodeId, Map<String, DialogueNode> nodes) {
         this.id = Objects.requireNonNull(id, "id");
         this.startNodeId = Objects.requireNonNull(startNodeId, "startNodeId");
@@ -43,38 +60,6 @@ public final class Dialogue {
     }
 
     public static Dialogue singlePage(String id, String speaker, String text) {
-        return builder(id)
-            .addNode(DialogueNode.builder("start").addLine(speaker, text).build())
-            .build();
-    }
-
-    public static Builder builder(String id) {
-        return new Builder(id);
-    }
-
-    public static final class Builder {
-        private final String id;
-        private String startNodeId;
-        private final Map<String, DialogueNode> nodes = new LinkedHashMap<>();
-
-        private Builder(String id) {
-            this.id = id;
-        }
-
-        public Builder addNode(DialogueNode node) {
-            Objects.requireNonNull(node, "node");
-            if (startNodeId == null) {
-                startNodeId = node.id();
-            }
-            nodes.put(node.id(), node);
-            return this;
-        }
-
-        public Dialogue build() {
-            if (startNodeId == null) {
-                throw new IllegalStateException("Dialogue has no nodes: " + id);
-            }
-            return new Dialogue(id, startNodeId, nodes);
-        }
+        return new Dialogue(id, new DialogueNode("start").line(speaker, text));
     }
 }

@@ -72,24 +72,16 @@ public final class StorySetup {
     }
 
     private static Dialogue guardDialogue() {
-        return Dialogue.builder("hall_guard")
-            .addNode(DialogueNode.builder("start")
-                .addLine("Охранник", "Здравствуй! Студенческий с собой?")
-                .addLine("Охранник", "Вижу, всё в порядке. Проходи!")
-                .addChoice(DialogueChoice.builder("Где сдавать задания?")
-                    .nextNode("details")
-                    .addEffect(DialogueEffect.builder()
-                        .setFlagOnce(FLAG_INTRO_TALKED)
-                        .advanceQuest(QUEST_INTRO_ID)
-                        .build())
-                    .build())
-                .addChoice(DialogueChoice.builder("Пока осмотрюсь").build())
-                .build())
-            .addNode(DialogueNode.builder("details")
-                .addLine("Охранник", "Открой рюкзак клавишей I. Там список заданий на сегодня.")
-                .addLine("Охранник", "Поднимись по красным ступеням и поверни направо. У автомата нажми E и выбери игру с пометкой «задание».")
-                .build())
-            .build();
+        DialogueNode start = new DialogueNode("start")
+            .line("Охранник", "Здравствуй! Студенческий с собой?")
+            .line("Охранник", "Вижу, всё в порядке. Проходи!")
+            .choice(new DialogueChoice("Где сдавать задания?", "details")
+                .effect(new DialogueEffect().setFlagOnce(FLAG_INTRO_TALKED).advanceQuest(QUEST_INTRO_ID)))
+            .choice(new DialogueChoice("Пока осмотрюсь"));
+        DialogueNode details = new DialogueNode("details")
+            .line("Охранник", "Открой рюкзак клавишей I. Там список заданий на сегодня.")
+            .line("Охранник", "Поднимись по красным ступеням и поверни направо. У автомата нажми E и выбери игру с пометкой «задание».");
+        return new Dialogue("hall_guard", start, details);
     }
 
     private static void addLecturers(GameSession session, World hall, World cofix) {
@@ -111,27 +103,17 @@ public final class StorySetup {
                                     int x, int y, String sprite, String greeting, String first, String second) {
         session.addNpc(world, new Npc(id, speaker, x, y, greeting, id, sprite));
         if (session.firstDay() != null) return;
-        Dialogue dialogue = Dialogue.builder(id)
-            .addNode(DialogueNode.builder("start")
-                .addLine(speaker, first)
-                .addLine(speaker, second)
-                .build())
-            .build();
+        Dialogue dialogue = new Dialogue(id, new DialogueNode("start").line(speaker, first).line(speaker, second));
         session.registerDialogue(dialogue);
     }
 
     private static Dialogue guideDialogue() {
         String speaker = "Студентка";
-        return Dialogue.builder("courtyard_guide")
-            .addNode(DialogueNode.builder("start")
-                .addLine(speaker, "Привет! Вход в ГУК прямо за нами. Поднимись к синим дверям и нажми E.")
-                .addLine(speaker, "За турникетами поднимись по красным ступеням. Справа увидишь синее сердце. У автомата рядом с ним нажми E.")
-                .addLine(speaker, "Список заданий на сегодня лежит в рюкзаке. Нажми I, чтобы его открыть.")
-                .addEffect(DialogueEffect.builder()
-                    .setFlagOnce(FLAG_INTRO_TALKED)
-                    .advanceQuest(QUEST_INTRO_ID)
-                    .build())
-                .build())
-            .build();
+        DialogueNode start = new DialogueNode("start")
+            .line(speaker, "Привет! Вход в ГУК прямо за нами. Поднимись к синим дверям и нажми E.")
+            .line(speaker, "За турникетами поднимись по красным ступеням. Справа увидишь синее сердце. У автомата рядом с ним нажми E.")
+            .line(speaker, "Список заданий на сегодня лежит в рюкзаке. Нажми I, чтобы его открыть.")
+            .effect(new DialogueEffect().setFlagOnce(FLAG_INTRO_TALKED).advanceQuest(QUEST_INTRO_ID));
+        return new Dialogue("courtyard_guide", start);
     }
 }

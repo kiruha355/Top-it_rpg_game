@@ -7,16 +7,32 @@ import java.util.Objects;
 public final class DialogueChoice {
     private final String label;
     private final String nextNodeId;
-    private final String requiredFlag;
-    private final String requiredItemId;
-    private final List<DialogueEffect> effects;
+    private String requiredFlag;
+    private String requiredItemId;
+    private final List<DialogueEffect> effects = new ArrayList<>();
 
-    private DialogueChoice(Builder builder) {
-        this.label = Objects.requireNonNull(builder.label, "label");
-        this.nextNodeId = builder.nextNodeId;
-        this.requiredFlag = builder.requiredFlag;
-        this.requiredItemId = builder.requiredItemId;
-        this.effects = List.copyOf(builder.effects);
+    public DialogueChoice(String label) {
+        this(label, null);
+    }
+
+    public DialogueChoice(String label, String nextNodeId) {
+        this.label = Objects.requireNonNull(label, "label");
+        this.nextNodeId = nextNodeId;
+    }
+
+    public DialogueChoice requireFlag(String flag) {
+        this.requiredFlag = flag;
+        return this;
+    }
+
+    public DialogueChoice requireItem(String itemId) {
+        this.requiredItemId = itemId;
+        return this;
+    }
+
+    public DialogueChoice effect(DialogueEffect effect) {
+        this.effects.add(Objects.requireNonNull(effect, "effect"));
+        return this;
     }
 
     public String label() {
@@ -40,46 +56,6 @@ public final class DialogueChoice {
     public void applyEffects(DialogueContext context) {
         for (DialogueEffect effect : effects) {
             effect.apply(context);
-        }
-    }
-
-    public static Builder builder(String label) {
-        return new Builder(label);
-    }
-
-    public static final class Builder {
-        private final String label;
-        private String nextNodeId;
-        private String requiredFlag;
-        private String requiredItemId;
-        private final List<DialogueEffect> effects = new ArrayList<>();
-
-        private Builder(String label) {
-            this.label = label;
-        }
-
-        public Builder nextNode(String nextNodeId) {
-            this.nextNodeId = nextNodeId;
-            return this;
-        }
-
-        public Builder requireFlag(String flag) {
-            this.requiredFlag = flag;
-            return this;
-        }
-
-        public Builder requireItem(String itemId) {
-            this.requiredItemId = itemId;
-            return this;
-        }
-
-        public Builder addEffect(DialogueEffect effect) {
-            this.effects.add(Objects.requireNonNull(effect, "effect"));
-            return this;
-        }
-
-        public DialogueChoice build() {
-            return new DialogueChoice(this);
         }
     }
 }

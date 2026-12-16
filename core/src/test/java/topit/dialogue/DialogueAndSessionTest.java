@@ -42,27 +42,20 @@ class DialogueAndSessionTest {
             )
         ));
 
-        Dialogue dialogue = Dialogue.builder("barista")
-            .addNode(DialogueNode.builder("start")
-                .addLine("Бариста", "Привет! Что будешь?")
-                .addLine("Бариста", "Сегодня есть свежий кофе.")
-                .addChoice(DialogueChoice.builder("Взять кофе")
-                    .nextNode("taken")
-                    .addEffect(DialogueEffect.builder()
-                        .giveItem("coffee")
-                        .startQuest("q1")
-                        .setFlag("met_barista")
-                        .build())
-                    .build())
-                .addChoice(DialogueChoice.builder("Сдать по секретному пропуску")
-                    .requireFlag("vip_flag")
-                    .build())
-                .build())
-            .addNode(DialogueNode.builder("taken")
-                .addLine("Бариста", "Держи!")
-                .addEffect(DialogueEffect.builder().completeQuest("q1").build())
-                .build())
-            .build();
+        DialogueNode start = new DialogueNode("start")
+            .line("Бариста", "Привет! Что будешь?")
+            .line("Бариста", "Сегодня есть свежий кофе.")
+            .choice(new DialogueChoice("Взять кофе", "taken")
+                .effect(new DialogueEffect()
+                    .giveItem("coffee")
+                    .startQuest("q1")
+                    .setFlag("met_barista")))
+            .choice(new DialogueChoice("Сдать по секретному пропуску")
+                .requireFlag("vip_flag"));
+        DialogueNode taken = new DialogueNode("taken")
+            .line("Бариста", "Держи!")
+            .effect(new DialogueEffect().completeQuest("q1"));
+        Dialogue dialogue = new Dialogue("barista", start, taken);
 
         session.registerDialogue(dialogue);
         Npc barista = new Npc("b", "Бариста", 120f, 100f, "Кофе?", "barista", "barista.png");

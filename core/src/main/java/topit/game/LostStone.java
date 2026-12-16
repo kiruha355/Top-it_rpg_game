@@ -39,17 +39,14 @@ public final class LostStone {
 
     Dialogue offerGift(GameSession session, Dialogue normal) {
         if (!session.hasItem(STONE.id())) return normal;
-        DialogueNode opening = DialogueNode.builder("lost_stone")
-            .addLine("Студентка", "Ты случайно не видел камень с маленьким самолётом?")
-            .addChoice(DialogueChoice.builder("Подарить камень")
+        DialogueNode opening = new DialogueNode("lost_stone")
+            .line("Студентка", "Ты случайно не видел камень с маленьким самолётом?")
+            .choice(new DialogueChoice("Подарить камень", "thanks")
                 .requireItem(STONE.id())
-                .addEffect(DialogueEffect.builder().takeItem(STONE.id()).build())
-                .nextNode("thanks").build())
-            .addChoice(DialogueChoice.builder("Поговорить об учёбе").nextNode(normal.startNodeId()).build())
-            .build();
-        DialogueNode thanks = DialogueNode.builder("thanks")
-            .addLine("Студентка", "Большое тебе спасибо! Я его искала.")
-            .build();
+                .effect(new DialogueEffect().takeItem(STONE.id())))
+            .choice(new DialogueChoice("Поговорить об учёбе", normal.startNodeId()));
+        DialogueNode thanks = new DialogueNode("thanks")
+            .line("Студентка", "Большое тебе спасибо! Я его искала.");
         return normal.withOpening(opening, thanks);
     }
 }
