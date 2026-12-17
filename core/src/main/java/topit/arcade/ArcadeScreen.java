@@ -96,15 +96,15 @@ public final class ArcadeScreen extends ScreenAdapter {
 
     private Entry[] entries(GameAssets assets) {
         return new Entry[] {
-            new Entry(MiniGameKind.SNAKE, "Стрелки или WASD - поворот", SnakeGame::new),
+            new Entry(MiniGameKind.SNAKE, "Стрелки или WASD - поворот   Enter - далее", SnakeGame::new),
             new Entry(
                 MiniGameKind.CHAMBER,
                 "WASD/стрелки - ходьба   Мышь+ЛКМ - огонь   Пробел - перекат   Enter - далее",
                 () -> new ChamberGame(viewport, assets.chamberSprites(), assets.audio())
             ),
             new Entry(MiniGameKind.BLOCKS, "A/D - сдвиг   W - поворот   S - быстрее   или стрелки   Пробел - сброс", BlocksGame::new),
-            new Entry(MiniGameKind.PLATFORM, "A/D или стрелки - бег    W, вверх или пробел - удерживай для высокого прыжка", PlatformGame::new),
-            new Entry(MiniGameKind.RHYTHM, "Стрелки или WASD - нажимать в такт у линии", () -> new RhythmGame(assets.audio()))
+            new Entry(MiniGameKind.PLATFORM, "A/D или стрелки - бег   W/вверх/пробел - прыжок   Enter - далее", PlatformGame::new),
+            new Entry(MiniGameKind.RHYTHM, "Стрелки или WASD - в такт у линии   Enter - далее", () -> new RhythmGame(assets.audio()))
         };
     }
 

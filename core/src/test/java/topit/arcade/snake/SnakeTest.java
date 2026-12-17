@@ -37,4 +37,35 @@ public class SnakeTest {
         snake.step();
         assertEquals(new Snake.Cell(3, 3), snake.body.getFirst());
     }
+
+    @Test public void multiLevelSnakeAdvancesAcrossArenasWithWalls() {
+        Snake snake = Snake.withLevels(24, 15, new Random(1));
+        assertEquals(1, snake.levelNumber());
+        assertTrue(snake.walls().isEmpty());
+
+        for (int i = 0; i < Snake.FOOD_PER_LEVEL; i++) {
+            Snake.Cell food = snake.food();
+            assertNotNull(food);
+            snake.body.clear();
+            snake.body.addLast(new Snake.Cell(food.x() - 1, food.y()));
+            snake.body.addLast(new Snake.Cell(food.x() - 2, food.y()));
+            snake.body.addLast(new Snake.Cell(food.x() - 3, food.y()));
+            snake.step();
+        }
+
+        assertTrue(snake.canAdvanceLevel());
+        assertEquals(Snake.FOOD_PER_LEVEL * Snake.POINTS_PER_FOOD + Snake.LEVEL_CLEAR_BONUS, snake.score());
+        assertTrue(snake.advanceLevel());
+        assertEquals(2, snake.levelNumber());
+        assertFalse(snake.walls().isEmpty());
+        for (Snake.Cell segment : snake.body) {
+            assertFalse(snake.walls().contains(segment));
+        }
+        assertFalse(snake.walls().contains(snake.food()));
+
+        for (int step = 0; step < 6; step++) {
+            snake.step();
+        }
+        assertTrue(snake.finished());
+    }
 }

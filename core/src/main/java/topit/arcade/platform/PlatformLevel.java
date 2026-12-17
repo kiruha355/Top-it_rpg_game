@@ -30,8 +30,27 @@ final class PlatformLevel {
         new Ledge(375, 500, 224), new Ledge(554, 642, 202),
         new Ledge(689, ARCADE_FIELD_RIGHT, 256)
     ));
+    private static final List<Ledge> LEVEL_TWO_LEDGES = Collections.unmodifiableList(Arrays.asList(
+        new Ledge(ARCADE_FIELD_LEFT, 130, 140),
+        new Ledge(190, 270, 195),
+        new Ledge(335, 415, 250),
+        new Ledge(485, 560, 185),
+        new Ledge(605, 665, 245),
+        new Ledge(708, ARCADE_FIELD_RIGHT, 305)
+    ));
+    private static final List<Ledge> LEVEL_THREE_LEDGES = Collections.unmodifiableList(Arrays.asList(
+        new Ledge(ARCADE_FIELD_LEFT, 115, 115),
+        new Ledge(175, 240, 175),
+        new Ledge(305, 365, 235),
+        new Ledge(430, 490, 295),
+        new Ledge(560, 620, 240),
+        new Ledge(685, ARCADE_FIELD_RIGHT, 300)
+    ));
+    static final int TOTAL_LEVELS = 3;
     static final int SIZE = 18;
     static final int FLAG_X = 742;
+    private static final int LEVEL_TWO_FLAG_X = 748;
+    private static final int LEVEL_THREE_FLAG_X = 745;
     static final float COYOTE_TIME = 0.09f;
     static final float JUMP_BUFFER_TIME = 0.10f;
 
@@ -50,29 +69,76 @@ final class PlatformLevel {
     private static final int TIME_PENALTY_PER_SECOND = 40;
     private static final int MIN_WIN_SCORE = 100;
 
-    private float x = START_X;
-    private float y = LEDGES.get(0).top();
+    private int levelNumber = 1;
+    private List<Ledge> currentLedges = LEDGES;
+    private int currentFlagX = FLAG_X;
+    private float x;
+    private float y;
     private float verticalSpeed, horizontalSpeed;
-    private Ledge support = LEDGES.get(0);
-    private float coyoteTimer = COYOTE_TIME;
+    private Ledge support;
+    private float coyoteTimer;
     private float jumpBufferTimer;
     private float elapsedSeconds;
+    private int accumulatedScore;
 
+    PlatformLevel() {
+        loadLevel(1);
+    }
+
+    int levelNumber() { return levelNumber; }
+    List<Ledge> ledges() { return currentLedges; }
+    int flagX() { return currentFlagX; }
     float x() { return x; }
     float y() { return y; }
     float elapsedSeconds() { return elapsedSeconds; }
-    boolean won() { return support == LEDGES.get(LEDGES.size() - 1) && x + SIZE >= FLAG_X; }
-    boolean finished() { return won() || y + SIZE <= ARCADE_FIELD_BOTTOM; }
+    boolean stageCleared() { return support == currentLedges.get(currentLedges.size() - 1) && x + SIZE >= currentFlagX; }
+    boolean canAdvanceLevel() { return stageCleared() && levelNumber < TOTAL_LEVELS; }
+    boolean won() { return stageCleared() && levelNumber == TOTAL_LEVELS; }
+    boolean fell() { return y + SIZE <= ARCADE_FIELD_BOTTOM; }
+    boolean finished() { return won() || fell(); }
 
-    int score() {
-        if (!won()) return 0;
+    int stageScore() {
+        if (!stageCleared()) return 0;
         return Math.max(MIN_WIN_SCORE, Math.round(BASE_WIN_SCORE - elapsedSeconds * TIME_PENALTY_PER_SECOND));
     }
 
+    int score() {
+        return accumulatedScore + stageScore();
+    }
+
+    boolean advanceLevel() {
+        if (!canAdvanceLevel()) return false;
+        accumulatedScore += stageScore();
+        loadLevel(levelNumber + 1);
+        return true;
+    }
+
+    private void loadLevel(int number) {
+        levelNumber = number;
+        if (number == 1) {
+            currentLedges = LEDGES;
+            currentFlagX = FLAG_X;
+        } else if (number == 2) {
+            currentLedges = LEVEL_TWO_LEDGES;
+            currentFlagX = LEVEL_TWO_FLAG_X;
+        } else {
+            currentLedges = LEVEL_THREE_LEDGES;
+            currentFlagX = LEVEL_THREE_FLAG_X;
+        }
+        x = START_X;
+        y = currentLedges.get(0).top();
+        verticalSpeed = 0f;
+        horizontalSpeed = 0f;
+        support = currentLedges.get(0);
+        coyoteTimer = COYOTE_TIME;
+        jumpBufferTimer = 0f;
+        elapsedSeconds = 0f;
+    }
+
     void update(float seconds, int direction, boolean jump, boolean held) {
-        if (finished()) return;
+        if (finished() || canAdvanceLevel()) return;
         if (jump) jumpBufferTimer = JUMP_BUFFER_TIME;
-        while (seconds > 0 && !finished()) {
+        while (seconds > 0 && !finished() && !canAdvanceLevel()) {
             float step = Math.min(seconds, MAX_STEP);
             advance(step, direction, held);
             seconds -= step;
@@ -107,7 +173,7 @@ final class PlatformLevel {
         verticalSpeed -= GRAVITY * dt;
         support = null;
         if (verticalSpeed > 0) return;
-        for (Ledge ledge : LEDGES) {
+        for (Ledge ledge : currentLedges) {
             boolean overlaps = x < ledge.right() && x + SIZE > ledge.left();
             if (overlaps && oldY >= ledge.top() && y <= ledge.top()) {
                 y = ledge.top();

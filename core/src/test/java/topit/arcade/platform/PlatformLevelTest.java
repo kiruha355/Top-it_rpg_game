@@ -4,23 +4,35 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class PlatformLevelTest {
-    @Test public void canJumpAcrossEveryGapAndReachTheFlag() {
+    @Test public void canJumpAcrossEveryGapAndReachTheFlagOnAllThreeLevels() {
         PlatformLevel level = new PlatformLevel();
-        for (int i = 0; i < PlatformLevel.LEDGES.size() - 1; i++) {
-            PlatformLevel.Ledge current = PlatformLevel.LEDGES.get(i);
-            PlatformLevel.Ledge next = PlatformLevel.LEDGES.get(i + 1);
-            for (int frame = 0; frame < 120 && level.x() < current.right() - 24; frame++)
-                level.update(1f / 60, 1, false, false);
-            level.update(1f / 60, 1, true, true);
-            for (int frame = 0; frame < 60; frame++) {
-                int direction = level.x() < next.left() + 8 ? 1 : 0;
-                level.update(1f / 60, direction, false, true);
+        for (int expectedLevel = 1; expectedLevel <= PlatformLevel.TOTAL_LEVELS; expectedLevel++) {
+            assertEquals(expectedLevel, level.levelNumber());
+            java.util.List<PlatformLevel.Ledge> ledges = level.ledges();
+            for (int i = 0; i < ledges.size() - 1; i++) {
+                PlatformLevel.Ledge current = ledges.get(i);
+                PlatformLevel.Ledge next = ledges.get(i + 1);
+                for (int frame = 0; frame < 120 && level.x() < current.right() - 22; frame++) {
+                    level.update(1f / 60, 1, false, false);
+                }
+                level.update(1f / 60, 1, true, true);
+                for (int frame = 0; frame < 75; frame++) {
+                    int direction = level.x() < next.left() + 8 ? 1 : 0;
+                    level.update(1f / 60, direction, false, true);
+                }
+                assertEquals(next.top(), level.y(), 0.01f);
             }
-            assertEquals(next.top(), level.y(), 0.01f);
+            level.update(0.6f, 1, false, false);
+            assertTrue(level.stageCleared());
+            assertTrue(level.score() > 0);
+            if (expectedLevel < PlatformLevel.TOTAL_LEVELS) {
+                assertTrue(level.canAdvanceLevel());
+                assertFalse(level.finished());
+                assertTrue(level.advanceLevel());
+            }
         }
-        level.update(0.6f, 1, false, false);
         assertTrue(level.won());
-        assertTrue(level.score() > 0);
+        assertTrue(level.finished());
     }
 
     @Test public void coyoteTimeAllowsJumpingShortlyAfterLeavingLedge() {

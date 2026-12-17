@@ -18,8 +18,8 @@ public enum MiniGameKind {
             case SNAKE -> "Собери 12 меток.";
             case BLOCKS -> "Заполни 8 линий.";
             case CHAMBER -> "Пройди все комнаты.";
-            case PLATFORM -> "Доберись до флага.";
-            case RHYTHM -> "Закончи с точностью от 70%.";
+            case PLATFORM -> "Пройди все уровни.";
+            case RHYTHM -> "Пройди 3 уровня с точностью от 70%.";
         };
     }
 

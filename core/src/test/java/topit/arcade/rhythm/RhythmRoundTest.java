@@ -80,4 +80,29 @@ public class RhythmRoundTest {
         assertTrue(round.finished());
         assertEquals(0, round.score());
     }
+
+    @Test public void higherLevelsIncreaseTempoAndChangeLanePatterns() {
+        RhythmRound level1 = new RhythmRound(1);
+        RhythmRound level2 = new RhythmRound(2);
+        RhythmRound level3 = new RhythmRound(3);
+
+        assertEquals(1, level1.levelNumber());
+        assertEquals(2, level2.levelNumber());
+        assertEquals(3, level3.levelNumber());
+
+        double gap1 = level1.noteTime(1) - level1.noteTime(0);
+        double gap2 = level2.noteTime(1) - level2.noteTime(0);
+        double gap3 = level3.noteTime(1) - level3.noteTime(0);
+        assertTrue(gap2 < gap1);
+        assertTrue(gap3 < gap2);
+
+        boolean differs12 = false;
+        boolean differs23 = false;
+        for (int i = 0; i < 16; i++) {
+            if (level1.laneAt(i) != level2.laneAt(i)) differs12 = true;
+            if (level2.laneAt(i) != level3.laneAt(i)) differs23 = true;
+        }
+        assertTrue(differs12);
+        assertTrue(differs23);
+    }
 }
