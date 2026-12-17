@@ -12,7 +12,6 @@ import java.awt.geom.Area;
 import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -310,9 +309,15 @@ public final class CourtyardMapGenerator {
         }
     }
 
-    private void buildings() throws IOException {
-        for (String line : Files.readAllLines(ART.resolve("mai-courtyard-layout.txt"))) {
-            if (line.isBlank()) continue;
+    private static final List<String> BUILDING_LAYOUT = List.of(
+        "dkit 224 -45 -220,489 410,507 151,1628 -245,1615",
+        "school 170 0 2720,1028 2896,919 3052,1038 3077,1022 3151,1079 3125,1095 3279,1213 3087,1330 3067,1315 2854,1445 2773,1382 2995,1247 2843,1128 2823,1107",
+        "house5 205 0 1964,1461 2357,1221 3156,1837 2756,2081 2591,1954 2856,1793 2367,1417 2112,1573",
+        "house7 216 0 716,2114 1409,1718 1652,1917 1354,2088 1303,2049 1064,2185 1123,2232 967,2321"
+    );
+
+    private void buildings() {
+        for (String line : BUILDING_LAYOUT) {
             Building building = Building.parse(line);
             Polygon roof = new Polygon(building.footprint.xpoints, building.footprint.ypoints, building.footprint.npoints);
             roof.translate(building.lean, -building.rise);

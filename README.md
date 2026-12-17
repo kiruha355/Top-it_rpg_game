@@ -59,5 +59,3 @@ gradlew lwjgl3:generateCourtyardMap
 gradlew lwjgl3:generateMaiHallMap
 gradlew lwjgl3:generateCofixMap
 ```
-
-Контуры зданий двора МАИ: © участники [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL).
