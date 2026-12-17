@@ -113,7 +113,12 @@ public final class Campus {
         if (session.world() != cafe) return false;
         float x = session.player().x();
         float y = session.player().y();
-        return (x >= 405 && x <= 480 && y >= 230) || (x >= 595 && y >= 245);
+        boolean frontCounter = x >= GameConfig.COFIX_REGISTER_LEFT
+            && x <= GameConfig.COFIX_REGISTER_RIGHT
+            && y >= GameConfig.COFIX_REGISTER_BOTTOM;
+        boolean sideCounter = x >= GameConfig.COFIX_SIDE_COUNTER_LEFT
+            && y >= GameConfig.COFIX_SIDE_COUNTER_BOTTOM;
+        return frontCounter || sideCounter;
     }
 
     private boolean isOnCofixMat() {

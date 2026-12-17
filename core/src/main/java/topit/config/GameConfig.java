@@ -50,6 +50,11 @@ public final class GameConfig {
     public static final float COFIX_SPAWN_Y = 58f;
     public static final float COFIX_MAT_HALF_WIDTH = 40f;
     public static final float COFIX_MAT_TOP = 72f;
+    public static final float COFIX_REGISTER_LEFT = 405f;
+    public static final float COFIX_REGISTER_RIGHT = 480f;
+    public static final float COFIX_REGISTER_BOTTOM = 230f;
+    public static final float COFIX_SIDE_COUNTER_LEFT = 595f;
+    public static final float COFIX_SIDE_COUNTER_BOTTOM = 245f;
     public static final int COFIX_CHARACTER_SIZE = 64;
     public static final int HALL_CHARACTER_SIZE = 56;
     public static final float HALL_SPAWN_X = 626f;

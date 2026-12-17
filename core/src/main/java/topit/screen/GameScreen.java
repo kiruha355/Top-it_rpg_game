@@ -29,6 +29,8 @@ import topit.ui.WorldRenderer;
 import topit.world.Npc;
 
 public class GameScreen extends ScreenAdapter {
+    private static final float STEP_SOUND_INTERVAL = 0.32f;
+
     private final TopItGame game;
     private final GameAssets assets;
     private final GameSession session;
@@ -185,7 +187,7 @@ public class GameScreen extends ScreenAdapter {
         stepTimer -= seconds;
         if (stepTimer <= 0 && (x != session.player().x() || y != session.player().y())) {
             assets.audio().play(Cue.STEP);
-            stepTimer = 0.32f;
+            stepTimer = STEP_SOUND_INTERVAL;
         }
     }
 

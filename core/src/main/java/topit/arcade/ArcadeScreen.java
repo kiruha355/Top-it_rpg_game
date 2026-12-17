@@ -51,6 +51,20 @@ public final class ArcadeScreen extends ScreenAdapter {
     private static final float SMALL_TEXT_SCALE = 1.5f;
     private static final float TITLE_TEXT_SCALE = 2f;
     private static final float HEADER_TEXT_SCALE = 2.5f;
+    private static final int MODE_BUTTON_X = 410;
+    private static final int MODE_BUTTON_Y = 450;
+    private static final int MODE_BUTTON_WIDTH = 300;
+    private static final int MODE_BUTTON_HEIGHT = 48;
+    private static final int MODE_BUTTON_TEXT_OFFSET_X = 20;
+    private static final int MODE_BUTTON_TEXT_OFFSET_Y = 33;
+    private static final int MESSAGE_BOX_LEFT = 95;
+    private static final int MESSAGE_BOX_BOTTOM = 195;
+    private static final int MESSAGE_BOX_WIDTH = 610;
+    private static final int MESSAGE_BOX_HEIGHT = 166;
+    private static final int MESSAGE_TEXT_X = 120;
+    private static final int MESSAGE_TITLE_Y = 330;
+    private static final int MESSAGE_BODY_Y = 286;
+    private static final int MESSAGE_ACTION_Y = 240;
     private static final int PAUSE_BOX_WIDTH = 340;
     private static final int PAUSE_BOX_HEIGHT = 92;
     private static final int PAUSE_BOX_BORDER = 3;
@@ -139,8 +153,10 @@ public final class ArcadeScreen extends ScreenAdapter {
     private void selectGame() {
         boolean tapped = Gdx.input.justTouched();
         if (tapped) viewport.unproject(pointer.set(Gdx.input.getX(), Gdx.input.getY()));
-        if (Gdx.input.isKeyJustPressed(Keys.T) || (tapped && pointer.x >= 410 && pointer.x <= 710
-                && pointer.y >= 448 && pointer.y <= 502)) {
+        boolean modeClicked = tapped
+                && pointer.x >= MODE_BUTTON_X && pointer.x <= MODE_BUTTON_X + MODE_BUTTON_WIDTH
+                && pointer.y >= MODE_BUTTON_Y && pointer.y <= MODE_BUTTON_Y + MODE_BUTTON_HEIGHT;
+        if (Gdx.input.isKeyJustPressed(Keys.T) || modeClicked) {
             practice = !practice;
             return;
         }
@@ -222,8 +238,14 @@ public final class ArcadeScreen extends ScreenAdapter {
 
     private void drawMenu() {
         painter.text("Аркадный автомат", MENU_LEFT, MENU_HEADER_Y, HEADER_TEXT_SCALE);
-        painter.fillRect(410, 450, 300, 48, ROW);
-        painter.text(practice ? "Свободная игра [T]" : "Задания [T]", 430, 483, TITLE_TEXT_SCALE, TASK_COLOR);
+        painter.fillRect(MODE_BUTTON_X, MODE_BUTTON_Y, MODE_BUTTON_WIDTH, MODE_BUTTON_HEIGHT, ROW);
+        painter.text(
+            practice ? "Свободная игра [T]" : "Задания [T]",
+            MODE_BUTTON_X + MODE_BUTTON_TEXT_OFFSET_X,
+            MODE_BUTTON_Y + MODE_BUTTON_TEXT_OFFSET_Y,
+            TITLE_TEXT_SCALE,
+            TASK_COLOR
+        );
         for (int i = 0; i < games.length; i++) {
             int y = rowBottom(i);
             painter.fillRect(MENU_LEFT, y, MENU_ROW_WIDTH, MENU_ROW_HEIGHT, ROW);
@@ -266,8 +288,8 @@ public final class ArcadeScreen extends ScreenAdapter {
             }
             case FINISHED -> { }
         }
-        String controls = day != null && round.goal != null && selected.kind() == MiniGameKind.CHAMBER
-            ? "WASD - ходьба    Мышь + ЛКМ - огонь    Пробел - перекат" : selected.controls();
+        String controls = day != null && round.goal != null
+            ? selected.controls().replace("   Enter - далее", "") : selected.controls();
         painter.text(controls, HUD_LEFT, CONTROLS_Y, SMALL_TEXT_SCALE);
         String action = switch (round.state()) {
             case PLAYING, PAUSED -> "P - пауза     R - заново     ";
@@ -284,11 +306,17 @@ public final class ArcadeScreen extends ScreenAdapter {
     }
 
     private void message(String title, String text, String action, Color color) {
-        painter.fillRect(92, 192, 616, 172, PAUSE_BORDER);
-        painter.fillRect(95, 195, 610, 166, PAUSE_BOX);
-        painter.text(title, 120, 330, TITLE_TEXT_SCALE, color);
-        painter.text(text, 120, 286, SMALL_TEXT_SCALE);
-        painter.text(action, 120, 240, TITLE_TEXT_SCALE, RECORD_COLOR);
+        painter.fillRect(
+            MESSAGE_BOX_LEFT - PAUSE_BOX_BORDER,
+            MESSAGE_BOX_BOTTOM - PAUSE_BOX_BORDER,
+            MESSAGE_BOX_WIDTH + PAUSE_BOX_BORDER * 2,
+            MESSAGE_BOX_HEIGHT + PAUSE_BOX_BORDER * 2,
+            PAUSE_BORDER
+        );
+        painter.fillRect(MESSAGE_BOX_LEFT, MESSAGE_BOX_BOTTOM, MESSAGE_BOX_WIDTH, MESSAGE_BOX_HEIGHT, PAUSE_BOX);
+        painter.text(title, MESSAGE_TEXT_X, MESSAGE_TITLE_Y, TITLE_TEXT_SCALE, color);
+        painter.text(text, MESSAGE_TEXT_X, MESSAGE_BODY_Y, SMALL_TEXT_SCALE);
+        painter.text(action, MESSAGE_TEXT_X, MESSAGE_ACTION_Y, TITLE_TEXT_SCALE, RECORD_COLOR);
     }
 
     private void drawPauseOverlay() {
